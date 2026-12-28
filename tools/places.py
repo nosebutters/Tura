@@ -5,7 +5,7 @@ and from the public camera list of foto-webcam.eu, which allows links to its cam
 Nothing is copied from WebcamRomania: the app only links to its pages.
 
 usage: places.py ski_areas.geojson cameras.json out.json"""
-import json, sys
+import json, re, sys
 
 WR = 'https://webcamromania.ro/'
 SKI, HIGH = WR + 'webcam-partii-de-schi/webcam-', WR + 'webcam-munte/webcam-'
@@ -29,14 +29,14 @@ ROMANIA = [
     ('Muntele Mic', 45.362, 22.476, 'https://weski.ro/', SKI + 'muntele-mic/'),
     ('Borșa', 47.607, 24.787, 'https://skiborsa.eu/', SKI + 'partia-borsa/'),
     ('Prislop', 47.604, 24.846, '', SKI + 'partia-prislop/'),
-    ('SuperSki Cavnic', 47.659, 23.89, 'https://superskicavnic.ro/', SKI + 'cavnic-superski/'),
+    ('SuperSki Cavnic', 47.659, 23.89, 'https://www.superskicavnic.ro/', SKI + 'cavnic-superski/'),
     ('Icoana Cavnic', 47.665, 23.893, 'https://www.icoanacavnic.ro/', SKI + 'partia-cavnic/'),
     ('Șuior', 47.674, 23.778, 'https://suior.ro/', SKI + 'suior/'),
     ('Izvoare', 47.755, 23.717, 'https://izvoareresort.ro/', SKI + 'live-partia-izvoare/'),
     ('Luna Șes', 47.806, 23.522, '', SKI + 'luna-ses/'),
     ('Vatra Dornei', 47.332, 25.341, 'https://www.visitvatradornei.ro/instalatii-de-transport-pe-cablu/', SKI + 'dealul-negru-vatra-dornei/'),
     ('Gura Humorului', 47.537, 25.884, 'https://www.primariagh.ro/partia-soimul-gura-humorului/', SKI + 'partia-soimul-gura-humorului/'),
-    ('Rarău', 47.477, 25.562, 'https://rarauskiresort.ro/', SKI + 'live-partia-rarau/'),
+    ('Rarău', 47.477, 25.562, '', SKI + 'live-partia-rarau/'),
     ('Pârtia Bucovina', 47.526, 25.548, 'https://rarauresort.com/', SKI + 'partia-bucovina/'),
     ('Cârlibaba', 47.563, 25.104, 'https://partiacarlibaba.com/', SKI + 'partia-carlibaba/'),
     ('Mestecăniș', 47.482, 25.332, '', SKI + 'partia-mestecanis-drumul-tatarilor/'),
@@ -53,14 +53,13 @@ ROMANIA = [
     ('Șugaș Băi', 45.896, 25.705, 'https://www.rekreativ.club/partii-de-schi/', SKI + 'baile-sugas/'),
     ('Covasna', 45.832, 26.187, '', SKI + 'partia-lorincz-zsigmond-covasna/'),
     ('Pârtia Oprea', 45.744, 26.043, '', SKI + 'partia-oprea-covasna/'),
-    ('Sovata', 46.646, 25.153, 'https://www.schi-sovata.ro/', ''),
-    ('Pârtia Bogdan', 46.585, 25.244, 'https://schi-bogdan.ro/', ''),
+    ('Pârtia Bogdan', 46.585, 25.244, 'https://bogdanmountain.ro/', ''),
     ('Bucin', 46.643, 25.297, 'https://bucsin.ro/', ''),
-    ('Șumuleu Ciuc', 46.379, 25.833, 'https://www.somlyo.ro/', SKI + 'sumuleu-harghita-somlyo/'),
+    ('Șumuleu Ciuc', 46.379, 25.833, '', SKI + 'sumuleu-harghita-somlyo/'),
     ('Ghimeș', 46.519, 25.956, 'https://skigyimes.ro/', ''),
     ('Oxygen Resort', 46.774, 25.723, 'https://oxygenresort.ro/', ''),
     ('Stâna de Vale', 46.685, 22.617, 'https://stanadevale.ro/', SKI + 'teleschi-stana-de-vale/'),
-    ('Mărișel', 46.668, 23.071, 'https://www.marisel-skibikeresort.com/', SKI + 'partia-marisel/'),
+    ('Mărișel', 46.668, 23.071, 'https://marisel-skibikeresort.ro/', SKI + 'partia-marisel/'),
     ('Buscat', 46.535, 23.29, 'https://buscat.ro/', SKI + 'partia-buscat/'),
     ('Feleacu', 46.719, 23.641, 'https://www.partiafeleacu.ro/', ''),
     ('Brava Park Bran', 45.485, 25.39, 'https://www.bravapark.ro/', SKI + 'live-partia-bran-zanoaga/'),
@@ -82,6 +81,11 @@ HUTS = [
 ALPS = {'AT', 'CH', 'IT', 'FR', 'DE', 'SI', 'LI'}
 
 
+def short(n):
+    n = n.split(',')[0].strip()
+    return n if len(n) <= 34 else re.sub(r'[\s/–-]+\S*$', '', n[:34]) + '…'
+
+
 def points(c):
     if isinstance(c[0], (int, float)):
         yield c
@@ -91,7 +95,7 @@ def points(c):
 
 
 def main(areas, cams, out):
-    resorts, skipped = [[n, la, lo, site, cam] for n, la, lo, site, cam in ROMANIA], 0
+    resorts, skipped = [[n, la, lo, site, cam] for n, la, lo, site, cam in ROMANIA], []
     for f in json.load(open(areas))['features']:
         p = f['properties']
         land = {x.get('iso3166_1Alpha2') for x in p.get('places') or []}
@@ -103,9 +107,9 @@ def main(areas, cams, out):
         if not (43.5 < s and n < 48.4 and 5 < w and e < 17):
             continue
         if not site or len(site) > 160:
-            skipped += 1
+            skipped.append((sum(x.get('count', 0) for x in ((p.get('statistics') or {}).get('lifts', {}).get('byType') or {}).values()), p['name'], round(s, 2), round(w, 2)))
             continue
-        resorts.append([p['name'].split(',')[0].strip()[:40], round((s + n) / 2, 3), round((w + e) / 2, 3), site, '', *(round(v, 3) for v in (s, w, n, e))])
+        resorts.append([short(p['name']), round((s + n) / 2, 3), round((w + e) / 2, 3), site, '', *(round(v, 3) for v in (s, w, n, e))])
     data = json.load(open(cams))
     data = data.get('cams') if isinstance(data, dict) and 'cams' in data else list(data.values()) if isinstance(data, dict) else data
     near = [[n, la, lo, u] for n, la, lo, u in HUTS]
@@ -115,7 +119,7 @@ def main(areas, cams, out):
             continue
         near.append([c['name'][:40], round(float(c['latitude']), 3), round(float(c['longitude']), 3), c['id'], round(float(c.get('direction') or 0))])
     json.dump({'r': resorts, 'c': near}, open(out, 'w'), ensure_ascii=False, separators=(',', ':'))
-    print(len(resorts), 'resorts,', skipped, 'without a website,', len(near), 'cameras')
+    print(len(resorts), 'resorts,', len(near), 'cameras,', len(skipped), 'without a website, the largest:', sorted(skipped, reverse=True)[:14])
 
 
 if __name__ == '__main__':
