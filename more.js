@@ -78,7 +78,7 @@
   document.addEventListener('tura:weather', (e) => { snap.temp = e.detail.w.temp; snap.snow24 = e.detail.w.snow24; snap.depth = e.detail.w.snowDepth; snap.word = e.detail.w.word; });
 
   // =====================================================================
-  // Webcams and snow maps near the spot (links out to Windy).
+  // The ski resort's website, webcams and snow maps near the spot (all links to other sites).
   // =====================================================================
   function drawLinks(spot) {
     let box = $('nearLinks');
@@ -87,15 +87,25 @@
       $('access').insertBefore(box, $('rescueRow'));
     }
     box.textContent = '';
-    const row = (icon, title, sub, href) => {
+    const row = (icon, title, sub, href, pic) => {
       const a = el('a', 'arow'); a.href = href; a.target = '_blank'; a.rel = 'noopener';
       const at = el('span', 'at'); at.append(el('b', '', title), el('small', '', sub));
       a.append(ico(Icons.line[icon](), 'ai'), at, el('span', 'link', 'Open'));
-      box.append(a);
+      if (pic) { const im = el('img', 'camPic'); im.alt = ''; im.loading = 'lazy'; im.src = pic; im.onerror = () => im.remove(); at.after(im); }
+      return a;
     };
     const ll = `${spot.lat.toFixed(3)},${spot.lng.toFixed(3)}`;
-    row('vis', 'Webcams near here', 'Live pictures from huts, resorts and villages · Windy', `https://www.windy.com/-Webcams/webcams?${ll},11`);
-    row('depth', 'Snow depth map', 'Snow cover around this spot · Windy', `https://www.windy.com/-Snow-depth-snowcover?snowcover,${ll},10`);
+    const all = row('cam', 'Webcams near here', 'Live pictures from huts, resorts and villages · Windy', `https://www.windy.com/-Webcams/webcams?${ll},11`);
+    box.append(all, row('depth', 'Snow depth map', 'Snow cover around this spot · Windy', `https://www.windy.com/-Snow-depth-snowcover?snowcover,${ll},10`));
+    if (!window.TuraResorts) return;
+    // Known cameras first; Windy's map stays below them for everything else.
+    Promise.all([TuraResorts.at(spot.lat, spot.lng), TuraResorts.cams(spot.lat, spot.lng)]).then(([r, cams]) => {
+      if (T.current() !== spot && lastSpot !== spot) return;
+      const put = (a) => box.insertBefore(a, all);
+      if (r && r.site) put(row('lift', r.name, `Resort website · ${TuraResorts.host(r.site)}`, r.site));
+      cams.forEach((c) => put(row('cam', `Webcam ${c.name}`, `${c.d < 1 ? 'Less than 1' : Math.round(c.d)} km away · ${c.host}`, c.url, c.pic)));
+      if (cams.length) { all.querySelector('b').textContent = 'More webcams on a map'; all.querySelector('small').textContent = 'Windy'; }
+    }).catch(() => {});
   }
 
   // =====================================================================

@@ -34,7 +34,7 @@
     trails: { name: 'Marked hiking trails', layer: L.tileLayer('https://tile.waymarkedtrails.org/hiking/{z}/{x}/{y}.png', {
       maxZoom: 18, opacity: 0.85, attribution: '<a href="https://hiking.waymarkedtrails.org">Waymarked Trails</a>' }) },
     ski: { name: 'Ski pistes and touring routes', layer: L.tileLayer('https://tiles.opensnowmap.org/pistes/{z}/{x}/{y}.png', {
-      maxZoom: 18, attribution: '<a href="https://www.opensnowmap.org">OpenSnowMap</a>' }) },
+      maxZoom: 18, attribution: '<a href="https://www.opensnowmap.org">OpenSnowMap</a>, <a href="https://openskimap.org">OpenSkiMap</a>' }) },
     shade: { name: 'Hill shading', layer: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}', {
       maxZoom: 18, maxNativeZoom: 16, opacity: 0.35, className: 'shade', attribution: 'Hillshade © Esri' }) },
     slope: { name: 'Steep slopes (30°+)', layer: TuraTerrain.slope },

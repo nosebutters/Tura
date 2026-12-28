@@ -1,9 +1,9 @@
 // Keeps the app itself available offline, and remembers map tiles you've looked at.
-const APP = 'tura-app-v96';
+const APP = 'tura-app-v97';
 const TILES = 'tura-tiles-v1';
 const DATA = 'tura-data-v1';
-const SHELL = ['./', 'index.html', 'style.css?v=96', 'app.js?v=96', 'conditions.js?v=96', 'config.js?v=96', 'icons.js?v=96', 'access.js?v=96', 'slope.js?v=96', 'wxdetail.js?v=96', 'smoothmap.js?v=96', 'route.js?v=96', 'alerts.js?v=96', 'more.js?v=96', 'view3d.js?v=96', 'relief.js?v=96', 'trails.js?v=96', 'relief-worker.js?v=96', 'ux.js?v=96', 'vendor/qrcode.js', 'terrain.js?v=96', 'reports.js?v=96', 'hike.js?v=96', 'models.js?v=96', 'skiday.js?v=96', 'i18n.js?v=96', 'card.js?v=96', 'bulletin.js?v=96', 'tour.js?v=96', 'sync.js?v=96', 'manifest.webmanifest',
-  'vendor/leaflet.js', 'vendor/leaflet.css', 'vendor/inter.css?v=96',
+const SHELL = ['./', 'index.html', 'style.css?v=97', 'app.js?v=97', 'conditions.js?v=97', 'config.js?v=97', 'icons.js?v=97', 'access.js?v=97', 'slope.js?v=97', 'wxdetail.js?v=97', 'smoothmap.js?v=97', 'route.js?v=97', 'alerts.js?v=97', 'more.js?v=97', 'view3d.js?v=97', 'relief.js?v=97', 'trails.js?v=97', 'relief-worker.js?v=97', 'ux.js?v=97', 'vendor/qrcode.js', 'resorts.js?v=97', 'terrain.js?v=97', 'reports.js?v=97', 'hike.js?v=97', 'models.js?v=97', 'skiday.js?v=97', 'i18n.js?v=97', 'card.js?v=97', 'bulletin.js?v=97', 'tour.js?v=97', 'sync.js?v=97', 'manifest.webmanifest',
+  'vendor/leaflet.js', 'vendor/leaflet.css', 'vendor/inter.css?v=97',
   'vendor/fonts/inter-latin-400-normal.woff2', 'vendor/fonts/inter-latin-500-normal.woff2', 'vendor/fonts/inter-latin-600-normal.woff2', 'vendor/fonts/inter-latin-700-normal.woff2', 'icons/icon-192.png?v=2', 'icons/icon-512.png?v=2', 'icons/favicon.svg?v=2'];
 const TILE_HOSTS = ['tile.opentopomap.org', 'tiles.opensnowmap.org', 'tile.waymarkedtrails.org', 'server.arcgisonline.com', 'elevation-tiles-prod', 'tiles.mapterhorn.com'];
 const MAX_TILES = 6000;
@@ -73,7 +73,7 @@ self.addEventListener('fetch', (e) => {
 
 // Background alerts (Android, installed app): avalanche level changes and fresh snow.
 self.window = self;
-try { importScripts('conditions.js?v=96', 'alerts.js?v=96'); } catch (e) { /* offline at install */ }
+try { importScripts('conditions.js?v=97', 'alerts.js?v=97'); } catch (e) { /* offline at install */ }
 self.addEventListener('periodicsync', (e) => {
   if (e.tag !== 'tura-alerts' || !self.TuraAlerts) return;
   e.waitUntil((async () => {

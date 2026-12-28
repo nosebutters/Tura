@@ -176,6 +176,7 @@
     if (T.mode() !== 'hike' || T.busy || map.getZoom() < 12) return;
     const st = window.TuraRoute && window.TuraRoute.state();
     if (st && st.editing) return;
+    if (window.TuraResorts && TuraResorts.line(e.latlng)) return T.facts(e.latlng); // a ski slope or lift
     trailAt(e.latlng);
   });
 })();

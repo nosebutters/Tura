@@ -82,7 +82,8 @@
       if (window.TuraReports && TuraReports.tap(L.latLng(e.lngLat.lat, e.lngLat.lng))) return;
       if (window.TuraRoute && TuraRoute.state().editing) return TuraRoute.addPoint(e.lngLat.lat, e.lngLat.lng);
       if (T.busy || T.noPin || gl.getZoom() < 10 || gl.isMoving()) return;
-      T.facts(L.latLng(e.lngLat.lat, e.lngLat.lng));
+      const sign = gl.getLayer('skiNames') && gl.queryRenderedFeatures(e.point, { layers: ['skiNames'] })[0]; // a tap on a name means the slope it stands on
+      if (sign) T.facts(L.latLng(sign.geometry.coordinates[1], sign.geometry.coordinates[0])); else T.facts(L.latLng(e.lngLat.lat, e.lngLat.lng));
     });
     box.oncontextmenu = (e) => e.preventDefault(); // right-drag turns the view
   }

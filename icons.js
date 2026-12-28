@@ -91,6 +91,8 @@ window.Icons = (() => {
   // ---- design D: stroke icons, one colour each ----
   const S = (col, body) => svg(`<g fill="none" stroke="${col}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</g>`);
   const line = {
+    lift: () => S('#1E7FD6', '<path d="M2 6l20-3"/><path d="M12 4.5V11"/><rect x="7" y="11" width="10" height="8" rx="2"/><path d="M7 15h10"/>'),
+    cam: () => S('#6B5BD6', '<rect x="2.5" y="6.5" width="13" height="11" rx="2.5"/><path d="M15.5 11l6-3.5v9l-6-3.5z"/>'),
     stability: () => S('#6B5BD6', '<path d="M3 8l9-4 9 4-9 4z"/><path d="M3 12l9 4 9-4"/><path d="M3 16l9 4 9-4"/>'),
     up: () => S('#0E9488', '<path d="M3 20 20 6"/><path d="M12.5 5.5H20.5V13.5"/>'),
     down: () => S('#1E7FD6', '<path d="M3 5 20 19"/><path d="M20.5 11.5V19.5H12.5"/>'),

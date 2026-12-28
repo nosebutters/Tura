@@ -23,8 +23,8 @@ jobs:
           python3 - <<'PY'
           import sys, subprocess
           sys.path.insert(0, 'tools')
-          from places import ROMANIA, HUTS
-          for u in dict.fromkeys([x for r in ROMANIA for x in r[3:5] if x] + [h[3] for h in HUTS]):
+          from places import ROMANIA, HUTS, MISSING
+          for u in dict.fromkeys([x for r in ROMANIA for x in r[3:5] if x] + [h[3] for h in HUTS] + list(MISSING.values())):
               c = subprocess.run(['curl', '-sL', '-o', '/dev/null', '-m', '10', '-A', 'Mozilla/5.0 (link check)', '-w', '%{http_code} %{url_effective}', u], capture_output=True, text=True).stdout
               if not c.startswith('200') or c.split()[-1].rstrip('/') != u.rstrip('/'):
                   print(u, '->', c)

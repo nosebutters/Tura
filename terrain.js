@@ -43,10 +43,12 @@
   let asked = 0;
   async function facts(at, note) {
     const my = ++asked, box = el('div', 'gFacts');
-    box.append(el('small', 'muted', 'Getting heights…'));
+    const ski = window.TuraResorts && TuraResorts.head(at, () => { if (my === asked) pop.update(); }); // a slope or lift: whose it is, with their website
+    const fill = (...parts) => { box.textContent = ''; if (ski) box.append(ski); box.append(...parts); };
+    fill(el('small', 'muted', 'Getting heights…'));
     pop.place(at, box);
     let p, r = null;
-    try { p = await G.pointAt(at.lat, at.lng); } catch { if (my === asked) { box.textContent = ''; box.append(el('small', 'muted', 'No terrain data without a signal here.')); } return; }
+    try { p = await G.pointAt(at.lat, at.lng); } catch { if (my === asked) fill(el('small', 'muted', 'No terrain data without a signal here.')); return; }
     if (my !== asked) return;
     const cell = (icon, big, small) => { const c = el('div', 'fCell'); c.append(ico(icon, 'fi'), el('b', '', big), el('small', '', small)); return c; };
     const grid = el('div', 'fGrid'), arrow = `<svg viewBox="0 0 24 24"><g transform="rotate(${Math.round(p.face)} 12 12)" fill="none" stroke="#0E9488" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V4M6.5 9.5 12 4l5.5 5.5"/></g></svg>`;
@@ -55,7 +57,7 @@
     const av = el('p', 'fAvy'); av.hidden = true;
     const more = el('button', 'fMore', 'Full conditions here ›'); more.type = 'button';
     more.onclick = () => { pop.close(); T.openSpot({ id: crypto.randomUUID(), lat: at.lat, lng: at.lng, name: '', notes: '', alt: p.height }); };
-    box.textContent = ''; box.append(grid, av); if (note) box.append(el('small', 'muted', note)); box.append(more);
+    fill(grid, av); if (note && !ski) box.append(el('small', 'muted', note)); box.append(more);
     if (window.TuraReports) { const rep = el('button', 'fMore', 'Report a danger here ›'); rep.type = 'button'; rep.onclick = () => { pop.close(); TuraReports.start(at); }; box.append(rep); }
     pop.update();
     if (p.deg < 30) return;

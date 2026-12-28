@@ -78,6 +78,11 @@ HUTS = [
     ('Cheia, Ciucaș', 45.4617, 25.9431, HIGH + 'muntii-ciucas-statiunea-cheia/'), ('Piatra Craiului', 45.52, 25.21, HIGH + 'piatra-craiului/'),
     ('Bușteni, Bucegi', 45.412, 25.537, HIGH + 'busteni-muntii-bucegi/'), ('Piatra Secuiului', 46.455, 23.57, HIGH + 'piatra-secuiului-rimetea/'),
 ]
+# big ones in the Alps that OpenSkiMap has no website for
+MISSING = {'Courchevel': 'https://www.courchevel.com/', 'Megève': 'https://megeve.com/', 'Parsenn': 'https://www.davosklosters.ch/', 'Madrisa': 'https://www.davosklosters.ch/',
+           'Val Thorens': 'https://www.valthorens.com/', 'Val Thorens - Orelle': 'https://www.valthorens.com/', 'Les Ménuires': 'https://lesmenuires.com/',
+           'Ski Gastein - Schlossalm/Angertal/Stubnerkogel': 'https://www.skigastein.com/', 'Braunwald': 'https://www.braunwald.ch/', 'Warth-Schröcken': 'https://www.warth-schroecken.at/',
+           'St. Anton/St. Christoph/Stuben': 'https://www.skiarlberg.at/'}
 ALPS = {'AT', 'CH', 'IT', 'FR', 'DE', 'SI', 'LI'}
 
 
@@ -99,7 +104,7 @@ def main(areas, cams, out):
     for f in json.load(open(areas))['features']:
         p = f['properties']
         land = {x.get('iso3166_1Alpha2') for x in p.get('places') or []}
-        site = next((u for u in p.get('websites') or [] if u.startswith('http')), '')
+        site = next((u for u in p.get('websites') or [] if u.startswith('http')), MISSING.get(p.get('name'), ''))
         if not land & ALPS or p.get('status') != 'operating' or 'downhill' not in p.get('activities', []) or not p.get('name'):
             continue
         q = list(points(f['geometry']['coordinates']))

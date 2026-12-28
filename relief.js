@@ -13,7 +13,7 @@ window.TuraRelief = (() => {
   const crew = []; let seq = 0; const waiting = new Map();
   function ask(job) {
     if (!crew.length) for (let i = 0; i < (lite ? 2 : Math.min(4, Math.max(2, (navigator.hardwareConcurrency || 4) - 2))); i++) {
-      const w = new Worker('relief-worker.js?v=96'); w.load = 0;
+      const w = new Worker('relief-worker.js?v=97'); w.load = 0;
       w.onmessage = ({ data }) => { const p = waiting.get(data.id); w.load--; waiting.delete(data.id); if (p) data.err ? p.no(new Error(data.err)) : p.ok(data.im); };
       crew.push(w);
     }
@@ -126,7 +126,7 @@ window.TuraRelief = (() => {
     let d; try { const i = await index, k = `${cx},${cy}`; if (!i) return null; if (i.empty.has(k)) return { lines: [], names: [] }; if (!i.full.has(k)) return null; const r = await fetch(`data/osm/${cx}_${cy}.json`); if (!r.ok) return null; d = await r.json(); } catch { return null; }
     const colours = { l: () => '#1b2430', s: () => '#D6249F', p: (x) => (x === 'nordic' ? '#0E9488' : PISTE[x] || '#1E6FD6'), h: (x) => TRAIL[x] || '#8B3FD1' }, kinds = { l: 'lift', s: 'tour', p: 'piste', h: 'trail' };
     return {
-      lines: d.l.map(([t, key, m, n, q]) => { const g = []; let x = 0, y = 0; for (let i = 0; i < q.length; i += 2) { x += q[i]; y += q[i + 1]; g.push([x / 1e5, y / 1e5]); } return { type: 'Feature', properties: { t: kinds[t], c: colours[t](key), n, ...(m ? { m } : {}) }, geometry: { type: 'LineString', coordinates: g } }; }),
+      lines: d.l.map(([t, key, m, n, q]) => { const g = []; let x = 0, y = 0; for (let i = 0; i < q.length; i += 2) { x += q[i]; y += q[i + 1]; g.push([x / 1e5, y / 1e5]); } return { type: 'Feature', properties: { t: kinds[t], c: colours[t](key), n, ...(t === 'p' && key ? { d: key } : {}), ...(m ? { m } : {}) }, geometry: { type: 'LineString', coordinates: g } }; }),
       names: d.n.map(([n, e, hut, x, y]) => ({ type: 'Feature', properties: { n, h: hut ? e + 700 : e, e, hut: !!hut }, geometry: { type: 'Point', coordinates: [x, y] } }))
     };
   }
@@ -154,7 +154,7 @@ window.TuraRelief = (() => {
       const t = e.tags || {};
       if (e.type === 'way' && e.geometry) {
         const g = e.geometry.filter(Boolean).map((p) => [r5(p.lon), r5(p.lat)]); if (g.length < 2) return;
-        const add = (k, c) => lines.push({ type: 'Feature', properties: { t: k, c, n: t.name || t['piste:name'] || '', ...(k === 'trail' && marks.has(e.id) ? { m: marks.get(e.id).join(',') } : {}) }, geometry: { type: 'LineString', coordinates: g } });
+        const add = (k, c) => lines.push({ type: 'Feature', properties: { t: k, c, n: t.name || t['piste:name'] || '', ...(k === 'piste' && t['piste:difficulty'] ? { d: t['piste:difficulty'] } : {}), ...(k === 'trail' && marks.has(e.id) ? { m: marks.get(e.id).join(',') } : {}) }, geometry: { type: 'LineString', coordinates: g } });
         if (t.aerialway) add('lift', '#1b2430'); else if (t['piste:type'] === 'skitour') add('tour', '#D6249F');
         else if (t['piste:type']) add('piste', t['piste:type'] === 'nordic' ? '#0E9488' : PISTE[t['piste:difficulty']] || '#1E6FD6'); else if (colour.has(e.id)) add('trail', colour.get(e.id));
       } else if (t.name && (t.natural === 'peak' || t.tourism)) {
@@ -195,6 +195,20 @@ window.TuraRelief = (() => {
       }
     });
     return out;
+  }
+  // The slope or lift within some metres of a place. One with a name wins from one without.
+  function skiAt(lat, lng, tol) {
+    const f = cells.get(`${Math.floor(lng / CW)},${Math.floor(lat / CH)}`), kx = Math.cos(lat * RAD) * 111320, ky = 110574; let best = null; if (!f) return null;
+    f.lines.forEach(({ properties: p, geometry }) => {
+      if (p.t === 'trail') return; const g = geometry.coordinates; let d = 1e9;
+      for (let i = 1; i < g.length; i++) {
+        const x = (g[i - 1][0] - lng) * kx, y = (g[i - 1][1] - lat) * ky, dx = (g[i][0] - lng) * kx - x, dy = (g[i][1] - lat) * ky - y, u = Math.max(0, Math.min(1, -(x * dx + y * dy) / (dx * dx + dy * dy || 1)));
+        d = Math.min(d, Math.hypot(x + dx * u, y + dy * u));
+      }
+      if (d > tol) return; const n = skiName(p.n); if (!n) d += tol / 2;
+      if (!best || d < best.far) best = { t: p.t, c: p.c, d: p.d, n, far: d };
+    });
+    return best;
   }
   // Where the names stand in 3D: in the middle of the line, and on long lines at the quarters too when you are close.
   function namePoints(list) {
@@ -374,5 +388,5 @@ window.TuraRelief = (() => {
     drawPanel(); logo();
   }
   function detach() { stopPlay(); endFly(); gl = null; ui = {}; document.body.style.setProperty('--look', '0px'); }
-  return { cell, skiNames, CW, CH, style, attach, detach, fineHere, lite, sunAt, fly };
+  return { cell, skiNames, skiAt, CW, CH, style, attach, detach, fineHere, lite, sunAt, fly };
 })();
