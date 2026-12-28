@@ -113,7 +113,7 @@ def main(areas, cams, out):
         # Only their own cameras: partners have rules of their own.
         if c.get('offline') or c.get('hidden') or c.get('partner') or not c.get('latitude'):
             continue
-        near.append([c['name'][:40], round(c['latitude'], 3), round(c['longitude'], 3), c['id'], round(c.get('direction') or 0)])
+        near.append([c['name'][:40], round(float(c['latitude']), 3), round(float(c['longitude']), 3), c['id'], round(float(c.get('direction') or 0))])
     json.dump({'r': resorts, 'c': near}, open(out, 'w'), ensure_ascii=False, separators=(',', ':'))
     print(len(resorts), 'resorts,', skipped, 'without a website,', len(near), 'cameras')
 
