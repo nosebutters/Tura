@@ -13,7 +13,7 @@ window.TuraRelief = (() => {
   const crew = []; let seq = 0; const waiting = new Map();
   function ask(job) {
     if (!crew.length) for (let i = 0; i < (lite ? 2 : Math.min(4, Math.max(2, (navigator.hardwareConcurrency || 4) - 2))); i++) {
-      const w = new Worker('relief-worker.js?v=95'); w.load = 0;
+      const w = new Worker('relief-worker.js?v=96'); w.load = 0;
       w.onmessage = ({ data }) => { const p = waiting.get(data.id); w.load--; waiting.delete(data.id); if (p) data.err ? p.no(new Error(data.err)) : p.ok(data.im); };
       crew.push(w);
     }
@@ -83,7 +83,7 @@ window.TuraRelief = (() => {
         ...Object.fromEntries(COLOURS.map((k) => [`c-${k}`, ras(`flat://${k}/{z}/{x}/{y}`, { minzoom: k === 'snow' ? 6 : 11, maxzoom: k === 'snow' ? 11 : 14 })])),
         trails: ras('https://tile.waymarkedtrails.org/hiking/{z}/{x}/{y}.png', { minzoom: 10, maxzoom: 17, attribution: '<a href="https://hiking.waymarkedtrails.org" target="_blank" rel="noopener">Waymarked Trails</a>' }),
         ski: ras('https://tiles.opensnowmap.org/pistes/{z}/{x}/{y}.png', { minzoom: 10, maxzoom: 17, attribution: '<a href="https://www.opensnowmap.org" target="_blank" rel="noopener">OpenSnowMap</a>' }),
-        lines: { type: 'geojson', data: EMPTY, attribution: '© OpenStreetMap' }, names: { type: 'geojson', data: EMPTY }
+        lines: { type: 'geojson', data: EMPTY, attribution: '© OpenStreetMap' }, names: { type: 'geojson', data: EMPTY }, skiNames: { type: 'geojson', data: EMPTY }
       },
       layers: [
         { id: 'bg', type: 'background', paint: { 'background-color': '#c9d6e2' } },
@@ -94,6 +94,7 @@ window.TuraRelief = (() => {
         { id: 'ski', type: 'raster', source: 'ski', minzoom: 10.5, layout: vis(ov('ski')) },
         { id: 'trails', type: 'raster', source: 'trails', minzoom: 10.5, layout: vis(ov('trails')), paint: { 'raster-opacity': 0.9 } },
         ...lineLayers(),
+        { id: 'skiNames', type: 'symbol', source: 'skiNames', minzoom: 12.4, filter: ['>=', ['zoom'], ['get', 'near']], layout: { 'icon-image': ['get', 'img'], 'icon-size': ['interpolate', ['linear'], ['zoom'], 12.4, 0.4, 14.5, 0.5], 'symbol-sort-key': ['-', 0, ['get', 'h']], 'icon-padding': 3, ...vis(ov('ski')) } },
         { id: 'names', type: 'symbol', source: 'names', layout: { 'icon-image': ['get', 'img'], 'icon-anchor': 'bottom', 'icon-size': 0.5, 'symbol-sort-key': ['-', 0, ['get', 'h']], 'icon-padding': 4 } }
       ],
       terrain: { source: 'dem', exaggeration: 1.2 }, sky: sky(here().alt)
@@ -163,6 +164,59 @@ window.TuraRelief = (() => {
     });
     return { lines, names };
   }
+  // ---------- names of ski slopes and lifts, for this view and the flat map ----------
+  // The map data writes them in many ways: Partia ,,A", Pârtia de schi Vâlcan, Telegondola X (tronson 1, 530m dif. nivel).
+  function skiName(n) {
+    const s = (n || '').replace(/,,|["„”“«»]/g, '').replace(/ş/g, 'ș').replace(/ţ/g, 'ț').replace(/Ş/g, 'Ș').replace(/Ţ/g, 'Ț').replace(/\s*\([^)]{9,}\)/g, '').replace(/\s+/g, ' ').trim();
+    const short = s.replace(/^p[aâ]rti[ae]( de (schi|ski))?\s+(?!(nou|vech|mar|mic|ro[sș]i|neagr|albastr|verde)[^ ]*$)/i, ''), t = short.length > 2 ? short : s;
+    if (!t || /^p[aâ]rti[ae]$/i.test(t)) return '';
+    return t[0].toUpperCase() + (t.length > 34 ? `${t.slice(1, 32).trim()}…` : t.slice(1));
+  }
+  // One slope is often drawn in several pieces, so pieces with the same name that touch become one line with one name.
+  function skiNames(list) {
+    const groups = new Map(), out = [], key = (q) => q.join();
+    list.forEach((f) => {
+      const p = f.properties, n = p.t !== 'trail' && skiName(p.n); if (!n) return;
+      const k = `${p.t}|${p.c}|${n}`; if (!groups.has(k)) groups.set(k, { t: p.t, c: p.c, n, parts: [] }); groups.get(k).parts.push(f.geometry.coordinates);
+    });
+    groups.forEach(({ t, c, n, parts }) => {
+      const rest = [...parts].sort((a, b) => b.length - a.length);
+      while (rest.length) {
+        let g = rest.shift(), more = true;
+        while (more) {
+          more = false; const a = key(g[0]), b = key(g[g.length - 1]);
+          for (let i = 0; i < rest.length; i++) {
+            const q = rest[i], x = key(q[0]), y = key(q[q.length - 1]);
+            if (x === b) g = g.concat(q.slice(1)); else if (y === b) g = g.concat([...q].reverse().slice(1)); else if (y === a) g = q.concat(g.slice(1)); else if (x === a) g = [...q].reverse().concat(g.slice(1)); else continue;
+            rest.splice(i, 1); more = true; break;
+          }
+        }
+        out.push({ t, c, n, g });
+      }
+    });
+    return out;
+  }
+  // Where the names stand in 3D: in the middle of the line, and on long lines at the quarters too when you are close.
+  function namePoints(list) {
+    const out = [];
+    skiNames(list).forEach(({ t, c, n, g }) => {
+      const kx = Math.cos(g[0][1] * RAD) * 111320, D = [0]; for (let i = 1; i < g.length; i++) D.push(D[i - 1] + Math.hypot((g[i][0] - g[i - 1][0]) * kx, (g[i][1] - g[i - 1][1]) * 110574));
+      const len = D[D.length - 1]; if (len < 90) return;
+      (len > 1100 ? [0.5, 0.22, 0.78] : [0.5]).forEach((u) => {
+        const d = len * u; let i = 1; while (i < D.length - 1 && D[i] < d) i++; const v = (d - D[i - 1]) / (D[i] - D[i - 1] || 1);
+        out.push({ type: 'Feature', properties: { img: `s|${t}|${c}|${n.replace(/\|/g, '/')}`, h: len, near: u === 0.5 ? (len < 350 ? 14.2 : 0) : 14.6 }, geometry: { type: 'Point', coordinates: [g[i - 1][0] + (g[i][0] - g[i - 1][0]) * v, g[i - 1][1] + (g[i][1] - g[i - 1][1]) * v] } });
+      });
+    });
+    return out;
+  }
+  // Slopes: white letters on the colour of the slope. Lifts: dark letters on white.
+  function skiPic(id) {
+    const [, t, c, n] = id.split('|'), k = Math.min(2, Math.max(1, window.devicePixelRatio || 1)), cv = document.createElement('canvas'), x = cv.getContext('2d'), font = `700 ${22 * k}px Inter, sans-serif`, lift = t === 'lift';
+    x.font = font; const w = Math.ceil(x.measureText(n).width + 24 * k), h = 38 * k; cv.width = w; cv.height = h;
+    x.beginPath(); x.roundRect(2 * k, 2 * k, w - 4 * k, h - 4 * k, 17 * k); x.fillStyle = lift ? '#fff' : c; x.fill(); x.lineWidth = 3 * k; x.strokeStyle = lift ? c : '#fff'; x.stroke();
+    x.font = font; x.textBaseline = 'middle'; x.textAlign = 'center'; x.fillStyle = lift ? c : '#fff'; x.fillText(n, w / 2, h / 2 + 1 * k);
+    return { data: x.getImageData(0, 0, w, h), k };
+  }
   // Names are drawn as small pictures, so no font files have to be downloaded.
   function namePic(id) {
     const [, hut, n, e] = id.split('|'), k = 2 * Math.min(2, Math.max(1, window.devicePixelRatio || 1)) / 2, c = document.createElement('canvas'), x = c.getContext('2d'), F = (w, s) => `${w} ${s * k}px Inter, sans-serif`;
@@ -196,6 +250,7 @@ window.TuraRelief = (() => {
       f.lines.forEach((l) => { const g = l.geometry.coordinates; if (once(l, `${l.properties.t}${g.length}${g[0]}${g[g.length - 1]}`)) lines.push(l); });
       f.names.forEach((n) => { if (once(n, n.properties.n + n.geometry.coordinates)) names.push({ ...n, properties: { h: n.properties.h, img: `n|${n.properties.hut ? 1 : 0}|${n.properties.n.replace(/\|/g, '/')}|${n.properties.e}` } }); }); });
     gl.getSource('lines').setData({ type: 'FeatureCollection', features: lines }); gl.getSource('names').setData({ type: 'FeatureCollection', features: names });
+    gl.getSource('skiNames').setData({ type: 'FeatureCollection', features: namePoints(lines) });
     crisp();
   }
   // The blurry picture version of trails and slopes is only shown where the real lines are missing.
@@ -228,7 +283,7 @@ window.TuraRelief = (() => {
     if (!gl || !gl.getLayer('names')) return;
     COLOURS.forEach((k) => gl.setLayoutProperty(`c-${k}`, 'visibility', ov(k) ? 'visible' : 'none'));
     ['trail-edge', 'trail'].forEach((k) => gl.setLayoutProperty(k, 'visibility', ov('trails') ? 'visible' : 'none'));
-    ['piste-edge', 'piste', 'tour-edge', 'tour', 'lift', 'lift-dots'].forEach((k) => gl.setLayoutProperty(k, 'visibility', ov('ski') ? 'visible' : 'none'));
+    ['piste-edge', 'piste', 'tour-edge', 'tour', 'lift', 'lift-dots', 'skiNames'].forEach((k) => gl.setLayoutProperty(k, 'visibility', ov('ski') ? 'visible' : 'none'));
     crisp();
   });
 
@@ -312,12 +367,12 @@ window.TuraRelief = (() => {
   }
   function attach(map3d, holder) {
     gl = map3d; box = holder; front = 'sunA'; sunShown = sunUrl(); okCells = new Set();
-    gl.on('styleimagemissing', (e) => { if (e.id.startsWith('n|') && !gl.hasImage(e.id)) { const p = namePic(e.id); gl.addImage(e.id, p.data, { pixelRatio: p.k }); } });
+    gl.on('styleimagemissing', (e) => { if (/^[ns]\|/.test(e.id) && !gl.hasImage(e.id)) { const p = (e.id[0] === 's' ? skiPic : namePic)(e.id); gl.addImage(e.id, p.data, { pixelRatio: p.k }); } });
     gl.on('load', () => { vectors(); });
     gl.on('moveend', () => { if (flying) return; crisp(); vectors(); document.dispatchEvent(new CustomEvent('tura:move3d')); });
     ['mousedown', 'touchstart', 'wheel'].forEach((n) => gl.on(n, () => { if (flying) endFly(); }));
     drawPanel(); logo();
   }
   function detach() { stopPlay(); endFly(); gl = null; ui = {}; document.body.style.setProperty('--look', '0px'); }
-  return { cell, CW, CH, style, attach, detach, fineHere, lite, sunAt, fly };
+  return { cell, skiNames, CW, CH, style, attach, detach, fineHere, lite, sunAt, fly };
 })();

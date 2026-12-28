@@ -4,7 +4,7 @@
   'use strict';
   const T = window.Tura, R = window.TuraRelief; if (!T || !R || !R.cell) return;
   const { map } = T, { CW, CH } = R, FROM = 12, SIZE = 256;
-  const have = new Set(), lines = new Map(), names = new Map();
+  const have = new Set(), lines = new Map(), names = new Map(), ski = [];
   const on = (k) => T.overlayIds().includes(k);
 
   // ---------- which areas are here ----------
@@ -18,7 +18,7 @@
   const mx = (lng) => (lng + 180) / 360, my = (lat) => (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2;
   function take(f) {
     f.lines.forEach((l) => {
-      const g = l.geometry.coordinates, p = l.properties, id = `${p.t}${g.length}${g[0]}${g[g.length - 1]}`; if (lines.has(id)) return;
+      const g = l.geometry.coordinates, p = l.properties, id = `${p.t}${g.length}${g[0]}${g[g.length - 1]}`; if (lines.has(id)) return; if (p.t !== 'trail' && p.n) ski.push(l);
       const xy = new Float64Array(g.length * 2); let x0 = 1, y0 = 1, x1 = 0, y1 = 0;
       g.forEach((q, i) => { const x = xy[i * 2] = mx(q[0]), y = xy[i * 2 + 1] = my(q[1]); if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; });
       lines.set(id, { t: p.t, c: p.c, m: p.m ? p.m.split(',') : null, xy, x0, y0, x1, y1 });
@@ -93,9 +93,9 @@
   map.createPane('placeNames').style.cssText = 'z-index:450;pointer-events:none';
   const shown = new Map(), probe = document.createElement('canvas').getContext('2d');
   function label() {
-    const want = new Map(), z = map.getZoom();
+    const want = new Map(), z = map.getZoom(), boxes = []; // boxes = places on the screen that are taken
     if (T.base().id === 'satellite' && z >= FROM && !T.is3d()) {
-      const b = map.getBounds().pad(0.1), boxes = [], room = Math.round(map.getSize().x * map.getSize().y / 26000) + 6; probe.font = '700 12px Inter, sans-serif';
+      const b = map.getBounds().pad(0.1), room = Math.round(map.getSize().x * map.getSize().y / 26000) + 6; probe.font = '700 12px Inter, sans-serif';
       for (const [id, n] of [...names].filter(([, n]) => b.contains(n.at)).sort((a, c) => c[1].h - a[1].h)) {
         if (want.size >= room) break;
         const p = map.latLngToContainerPoint(n.at), w = Math.min(190, probe.measureText(n.n).width + (n.e ? 32 : 0)) / 2 + 6, r = [p.x - w, p.y - 24, p.x + w, p.y + 8];
@@ -103,6 +103,7 @@
         boxes.push(r); want.set(id, n);
       }
     }
+    skiLabels(boxes);
     shown.forEach((m, id) => { if (!want.has(id)) { m.remove(); shown.delete(id); } });
     want.forEach((n, id) => {
       if (shown.has(id)) return;
@@ -110,6 +111,65 @@
       const t = document.createElement('span'); t.textContent = n.n; if (n.e) { const h = document.createElement('i'); h.textContent = ` ${n.e}`; t.append(h); } d.append(t);
       shown.set(id, L.marker(n.at, { pane: 'placeNames', interactive: false, keyboard: false, icon: L.divIcon({ className: '', html: d, iconSize: [0, 0] }) }).addTo(map));
     });
+  }
+
+  // ---------- names of ski slopes and lifts, written along their line ----------
+  // Each name is a short piece of the line drawn thick, with the letters following its bends. It only shows where the line
+  // is long enough on the screen, so names come up by themselves when you zoom in on a resort.
+  const FONT = '700 11px Inter, sans-serif', STEP = 6, SVG = 'http://www.w3.org/2000/svg', tags = new Map();
+  let named = [], namedFor = 0, tagZoom = 0, tagNo = 0;
+  function along(l, W) { // the line in steps of a few pixels, with its small wiggles smoothed out
+    const steps = (p) => {
+      const out = []; let left = 0;
+      for (let i = 1; i < p.length; i++) { const [x, y] = p[i - 1], dx = p[i][0] - x, dy = p[i][1] - y, d = Math.hypot(dx, dy); let s = left; for (; s < d; s += STEP) out.push([x + dx * s / d, y + dy * s / d]); left = s - d; }
+      return out;
+    }, out = steps(l.p.map((q) => [q[0] * W, q[1] * W]));
+    return steps(out.map((_, i) => { const r = Math.min(4, i, out.length - 1 - i); let a = 0, b = 0; for (let j = i - r; j <= i + r; j++) { a += out[j][0]; b += out[j][1]; } return [a / (2 * r + 1), b / (2 * r + 1)]; }));
+  }
+  const bend = (q, a, b) => { // how much the piece turns, and its sharpest corner
+    let sum = 0, top = 0, last = null; for (let i = a + 2; i <= b; i += 2) { const h = Math.atan2(q[i][1] - q[i - 2][1], q[i][0] - q[i - 2][0]); if (last != null) { const t = Math.abs(Math.atan2(Math.sin(h - last), Math.cos(h - last))); sum += t; top = Math.max(top, t); } last = h; } return [sum, top];
+  };
+  function skiLabels(boxes) {
+    const z = map.getZoom(), W = SIZE * 2 ** z, go = z >= 13 && on('ski') && !T.is3d();
+    if (Math.abs(z - tagZoom) > 0.01 || !go) { tags.forEach((t) => t.m.remove()); tags.clear(); tagZoom = z; } // the lines have another length now
+    if (!go) return;
+    if (namedFor !== ski.length) { namedFor = ski.length; named = R.skiNames(ski).map((l) => { const p = l.g.map((q) => [mx(q[0]), my(q[1])]), xs = p.map((q) => q[0]), ys = p.map((q) => q[1]); return { ...l, p, id: `${l.t}${l.n}${l.g[0]}${l.g[l.g.length - 1]}`, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] }; }); }
+    const o = map.containerPointToLatLng([0, 0]), ox = mx(o.lng) * W, oy = my(o.lat) * W, size = map.getSize(), M = 60, taken = [];
+    const inView = (q) => q[0] - ox > -M && q[0] - ox < size.x + M && q[1] - oy > -M && q[1] - oy < size.y + M;
+    const free = (spots) => spots.every((q) => { const x = q[0] - ox, y = q[1] - oy; return !boxes.some((b) => x > b[0] - 9 && x < b[2] + 9 && y > b[1] - 9 && y < b[3] + 9) && !taken.some((t) => Math.abs(t[0] - q[0]) < 21 && Math.abs(t[1] - q[1]) < 21 && Math.hypot(t[0] - q[0], t[1] - q[1]) < 21); });
+    // What is already there stays where it is while you move the map.
+    const lines = new Set(named.map((l) => l.id));
+    tags.forEach((t, id) => { if (lines.has(t.line) && t.spots.some(inView) && free(t.spots)) taken.push(...t.spots); else { t.m.remove(); tags.delete(id); } });
+    probe.font = FONT;
+    named.filter((l) => l.box[2] * W - ox > -M && l.box[0] * W - ox < size.x + M && l.box[3] * W - oy > -M && l.box[1] * W - oy < size.y + M)
+      .map((l) => ({ l, q: along(l, W) })).sort((a, b) => b.q.length - a.q.length).forEach(({ l, q }) => {
+        const need = Math.ceil((probe.measureText(l.n).width + 14) / STEP), total = q.length - 1; if (total < need * 1.35) return; // the line has to show on both sides of its name
+        const slots = Math.max(1, Math.round(total * STEP / 560));
+        for (let s = 0; s < slots; s++) {
+          const id = `${l.id}|${s}`; if (tags.has(id)) continue;
+          const a = Math.round(total * s / slots), b = Math.round(total * (s + 1) / slots) - need; if (b < a) continue;
+          let best = null;
+          for (let i = 0; i <= 10; i++) {
+            const at = Math.round(a + (b - a) * i / 10), piece = q.slice(at, at + need + 1); if (!inView(piece[need >> 1])) continue;
+            const [sum, top] = bend(piece, 0, need); if (sum > 1.7 || top > 0.5) continue;
+            const spots = piece.filter((_, j) => j % 2 === 0 || j === need), score = sum + Math.abs(i - 5) * 0.06; if ((best && best.score <= score) || !free(spots)) continue;
+            best = { score, piece, spots };
+          }
+          if (!best) continue;
+          taken.push(...best.spots); tags.set(id, { line: l.id, spots: best.spots, m: tag(l, best.piece, W) });
+        }
+      });
+  }
+  function tag(l, piece, W) {
+    const q = piece[piece.length - 1][0] < piece[0][0] ? [...piece].reverse() : piece, c = q[q.length >> 1], id = `skiTag${tagNo++}`, lift = l.t === 'lift';
+    const d = q.map((a, i) => `${i ? 'L' : 'M'}${(a[0] - c[0]).toFixed(1)} ${(a[1] - c[1]).toFixed(1)}`).join('');
+    const svg = document.createElementNS(SVG, 'svg'), add = (up, n, o) => { const e = document.createElementNS(SVG, n); Object.entries(o).forEach(([k, v]) => e.setAttribute(k, v)); up.append(e); return e; };
+    svg.setAttribute('class', 'skiTag'); svg.setAttribute('translate', 'no');
+    add(svg, 'path', { d, stroke: lift ? l.c : '#fff', 'stroke-width': 19 }); add(svg, 'path', { d, id, stroke: lift ? '#fff' : l.c, 'stroke-width': 16 });
+    const t = add(add(svg, 'text', { dy: '3.9', style: `fill:${lift ? l.c : '#fff'}` }), 'textPath', { href: `#${id}`, startOffset: '50%' }); t.textContent = l.n;
+    const html = document.createElement('div'); html.translate = false; html.append(svg);
+    const lng = c[0] / W * 360 - 180, lat = Math.atan(Math.sinh(Math.PI * (1 - 2 * c[1] / W))) * 180 / Math.PI;
+    return L.marker([lat, lng], { pane: 'placeNames', interactive: false, keyboard: false, icon: L.divIcon({ className: '', html, iconSize: [0, 0] }) }).addTo(map);
   }
 
   // ---------- fetching, one area at a time, nearest first ----------
@@ -140,9 +200,10 @@
   const sync = () => {
     const now = `${on('trails')}${on('ski')}`; if (now === was) return; was = now;
     if (on('trails') || on('ski')) { map.hasLayer(layer) ? layer.redraw() : layer.addTo(map); } else layer.remove();
-    rasters.forEach(swap); later(200);
+    rasters.forEach(swap); label(); later(200);
   };
   document.addEventListener('tura:overlays', sync); sync(); label();
+  if (document.fonts) document.fonts.load(FONT).then(() => { tagZoom = 0; label(); }).catch(() => {}); // the letters are measured, so again once the right ones are here
 
   // The best-known place near a point, for naming a route: a peak or hut close to it.
   window.TuraPlaces = {

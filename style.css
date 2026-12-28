@@ -973,6 +973,9 @@ body.is3d .mapKey { bottom: calc(var(--bottom) + 12px + var(--look, 0px) + var(-
 .pName i { font-style: normal; font-weight: 500; font-size: 11px; } .pName.hut { color: #8F4A0F; }
 .pName::after { content: ""; position: absolute; left: 50%; bottom: -1px; transform: translateX(-50%); width: 11px; height: 9px; background: #0f2a44; clip-path: polygon(50% 0, 100% 100%, 0 100%); filter: none; }
 .pName.hut::after { background: #B45F17; clip-path: polygon(50% 0, 100% 45%, 100% 100%, 0 100%, 0 45%); }
+/* names of ski slopes and lifts: a thick piece of the line with the name in it */
+.skiTag { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; } .skiTag path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.skiTag text { font: 700 11px Inter, sans-serif; text-anchor: middle; stroke: none; }
 
 /* ---------- layers panel: groups, real map pictures, switches ---------- */
 #layerPanel { width: min(320px, calc(100vw - 24px)); }
