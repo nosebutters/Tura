@@ -1,0 +1,39 @@
+# Prepares the websites of ski resorts and the webcams for the app (data/places.json). Runs by hand, or when its script changes.
+name: Resorts and webcams
+on:
+  workflow_dispatch:
+  push:
+    paths: ['tools/places.py', '.github/workflows/places.yml']
+permissions:
+  contents: write
+concurrency: places
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          get() { curl -fsSL --connect-timeout 20 --retry 4 --retry-delay 15 --retry-all-errors -o "$RUNNER_TEMP/$1" "$2"; }
+          get areas.json https://tiles.openskimap.org/geojson/ski_areas.geojson
+          get cams.json https://www.foto-webcam.eu/webcam/include/metadata.php
+          python3 tools/places.py "$RUNNER_TEMP/areas.json" "$RUNNER_TEMP/cams.json" data/places.json
+      - name: Do the Romanian links still work?
+        run: |
+          python3 - <<'PY'
+          import sys, subprocess
+          sys.path.insert(0, 'tools')
+          from places import ROMANIA, HUTS
+          for u in dict.fromkeys([x for r in ROMANIA for x in r[3:5] if x] + [h[3] for h in HUTS]):
+              c = subprocess.run(['curl', '-sL', '-o', '/dev/null', '-m', '25', '-A', 'Mozilla/5.0 (link check)', '-w', '%{http_code} %{url_effective}', u], capture_output=True, text=True).stdout
+              if not c.startswith('200') or c.split()[-1].rstrip('/') != u.rstrip('/'):
+                  print(u, '->', c)
+          PY
+      - name: Save when something changed
+        run: |
+          git add data/places.json
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Resort websites and webcams'
+          git pull --rebase && git push

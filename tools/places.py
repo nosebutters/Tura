@@ -1,0 +1,122 @@
+"""Makes data/places.json: ski resorts with their own website, and webcams, so the app can link to them straight away.
+
+Romania is kept by hand below. The Alps come from OpenSkiMap (© OpenStreetMap contributors, OpenSkiMap, Skimap.org, ODbL)
+and from the public camera list of foto-webcam.eu, which allows links to its cameras and small live pictures that open them.
+Nothing is copied from WebcamRomania: the app only links to its pages.
+
+usage: places.py ski_areas.geojson cameras.json out.json"""
+import json, sys
+
+WR = 'https://webcamromania.ro/'
+SKI, HIGH = WR + 'webcam-partii-de-schi/webcam-', WR + 'webcam-munte/webcam-'
+# name, latitude, longitude, website, webcam page
+ROMANIA = [
+    ('Poiana Brașov', 45.585, 25.555, 'https://www.discoverpoiana.ro/ro/instalatii-poiana-brasov', SKI + 'domeniul-schiabil-poiana-brasov/'),
+    ('Sinaia', 45.355, 25.516, 'https://sinaiago.ro/', SKI + 'sinaia/'),
+    ('Kalinderu', 45.418, 25.52, 'https://partiakalinderu.ro/', SKI + 'partia-kalinderu-busteni/'),
+    ('Azuga', 45.439, 25.59, 'https://azugaresort.ro/', SKI + 'telegondola-partia-azuga/'),
+    ('Predeal', 45.493, 25.586, 'https://predeal.ro/domeniul-schiabil', SKI + 'partia-clabucet/'),
+    ('Bâlea Lac', 45.604, 24.617, 'https://www.balealac.ro/', HIGH + 'balea-lac/'),
+    ('Păltiniș', 45.651, 23.93, 'https://telescaunpaltinis.ro/', SKI + 'telescaun-paltinis/'),
+    ('Arena Platoș', 45.673, 23.939, 'https://paltinisarena.ro/', SKI + 'live-arena-platos/'),
+    ('Straja', 45.314, 23.244, 'https://skistraja.ro/', SKI + 'live-straja/'),
+    ('Pasul Vâlcan', 45.328, 23.29, '', SKI + 'partia-pasul-vulcan/'),
+    ('Parâng', 45.392, 23.464, 'https://www.facebook.com/DomeniulSchiabilParang', SKI + 'live-partia-parang/'),
+    ('Rânca', 45.285, 23.692, 'https://skiranca.ro/', SKI + 'ranca/'),
+    ('Transalpina', 45.42, 23.72, 'https://transalpinaski.ro/', SKI + 'partia-transalpina/'),
+    ('Șureanu', 45.57, 23.508, 'https://www.sureanu.com/', 'https://www.sureanu.com/camere-live'),
+    ('Arieșeni-Vârtop', 46.508, 22.674, 'https://telescaunvartop.ro/', SKI + 'telescaun-vartop-piatra-graitoare/'),
+    ('Muntele Mic', 45.362, 22.476, 'https://weski.ro/', SKI + 'muntele-mic/'),
+    ('Borșa', 47.607, 24.787, 'https://skiborsa.eu/', SKI + 'partia-borsa/'),
+    ('Prislop', 47.604, 24.846, '', SKI + 'partia-prislop/'),
+    ('SuperSki Cavnic', 47.659, 23.89, 'https://superskicavnic.ro/', SKI + 'cavnic-superski/'),
+    ('Icoana Cavnic', 47.665, 23.893, 'https://www.icoanacavnic.ro/', SKI + 'partia-cavnic/'),
+    ('Șuior', 47.674, 23.778, 'https://suior.ro/', SKI + 'suior/'),
+    ('Izvoare', 47.755, 23.717, 'https://izvoareresort.ro/', SKI + 'live-partia-izvoare/'),
+    ('Luna Șes', 47.806, 23.522, '', SKI + 'luna-ses/'),
+    ('Vatra Dornei', 47.332, 25.341, 'https://www.visitvatradornei.ro/instalatii-de-transport-pe-cablu/', SKI + 'dealul-negru-vatra-dornei/'),
+    ('Gura Humorului', 47.537, 25.884, 'https://www.primariagh.ro/partia-soimul-gura-humorului/', SKI + 'partia-soimul-gura-humorului/'),
+    ('Rarău', 47.477, 25.562, 'https://rarauskiresort.ro/', SKI + 'live-partia-rarau/'),
+    ('Pârtia Bucovina', 47.526, 25.548, 'https://rarauresort.com/', SKI + 'partia-bucovina/'),
+    ('Cârlibaba', 47.563, 25.104, 'https://partiacarlibaba.com/', SKI + 'partia-carlibaba/'),
+    ('Mestecăniș', 47.482, 25.332, '', SKI + 'partia-mestecanis-drumul-tatarilor/'),
+    ('Durău', 46.995, 25.925, 'https://duraupark.ro/', SKI + 'live-partia-durau/'),
+    ('Cozla', 46.94, 26.375, 'https://telegondolapiatraneamt.ro/', SKI + 'live-partia-cozla-piatra-neamt/'),
+    ('Slănic-Moldova', 46.21, 26.453, 'https://www.partianemira.ro/', SKI + 'slanic-moldova-partia-nemira/'),
+    ('Toplița', 46.903, 25.329, 'https://partiatoplita.ro/', SKI + 'partia-toplita/'),
+    ('Borsec', 46.955, 25.575, 'https://www.visitborsec.ro/atractii/partia-de-schi', SKI + 'partia-borsec/'),
+    ('Harghita-Băi', 46.386, 25.648, 'https://harghitaski.ro/', ''),
+    ('Mădăraș Harghita', 46.438, 25.576, 'https://www.madarasihargita.hu/', SKI + 'partia-madaras-harghita/'),
+    ('Băile Homorod', 46.349, 25.474, 'https://lobogo.ro/', SKI + 'baile-homorod/'),
+    ('Băile Tușnad', 46.157, 25.874, 'https://www.bailetusnad.ro/partia-de-schi-baile-tusnad/', SKI + 'partia-baile-tusnad/'),
+    ('Ciumani', 46.643, 25.497, 'https://www.facebook.com/VERESVIRAGPANZIO', SKI + 'partia-ciumani/'),
+    ('Șugaș Băi', 45.896, 25.705, 'https://www.rekreativ.club/partii-de-schi/', SKI + 'baile-sugas/'),
+    ('Covasna', 45.832, 26.187, '', SKI + 'partia-lorincz-zsigmond-covasna/'),
+    ('Pârtia Oprea', 45.744, 26.043, '', SKI + 'partia-oprea-covasna/'),
+    ('Sovata', 46.646, 25.153, 'https://www.schi-sovata.ro/', ''),
+    ('Pârtia Bogdan', 46.585, 25.244, 'https://schi-bogdan.ro/', ''),
+    ('Bucin', 46.643, 25.297, 'https://bucsin.ro/', ''),
+    ('Șumuleu Ciuc', 46.379, 25.833, 'https://www.somlyo.ro/', SKI + 'sumuleu-harghita-somlyo/'),
+    ('Ghimeș', 46.519, 25.956, 'https://skigyimes.ro/', ''),
+    ('Oxygen Resort', 46.774, 25.723, 'https://oxygenresort.ro/', ''),
+    ('Stâna de Vale', 46.685, 22.617, 'https://stanadevale.ro/', SKI + 'teleschi-stana-de-vale/'),
+    ('Mărișel', 46.668, 23.071, 'https://www.marisel-skibikeresort.com/', SKI + 'partia-marisel/'),
+    ('Buscat', 46.535, 23.29, 'https://buscat.ro/', SKI + 'partia-buscat/'),
+    ('Feleacu', 46.719, 23.641, 'https://www.partiafeleacu.ro/', ''),
+    ('Brava Park Bran', 45.485, 25.39, 'https://www.bravapark.ro/', SKI + 'live-partia-bran-zanoaga/'),
+    ('Cheile Grădiștei', 45.451, 25.295, 'https://cheilegradistei.ro/', SKI + 'cheile-gradistei-moieciu/'),
+    ('Râușor', 45.414, 22.84, 'https://clifalpinretezat.ro/', SKI + 'partia-rausor/'),
+    ('Semenic', 45.193, 22.047, '', SKI + 'partia-semenic-goznuta/'),
+    ('Casa Baraj', 45.215, 22.031, 'https://casa-baraj.ro/', SKI + 'partia-casa-baraj-valiug/'),
+    ('Gărâna', 45.225, 22.09, '', SKI + 'partia-garana/'),
+    ('Bunloc', 45.603, 25.661, 'https://www.facebook.com/FunBunloc', HIGH + 'varful-bunloc-sacele/'),
+]
+# webcams away from the slopes: name, latitude, longitude, page
+HUTS = [
+    ('Cabana Dochia', 46.9651, 25.9486, HIGH + 'ceahlau/'), ('Vârful Toaca', 46.9775, 25.9499, HIGH + 'varful-toaca-masivul-ceahlau/'),
+    ('Cabana Fântânele', 46.999, 25.9475, HIGH + 'ceahlau-cabana-fantanele/'), ('Cabana Vlădeasa', 46.779, 22.8125, HIGH + 'cabana-vladeasa/'),
+    ('Vârful Igniș', 47.7315, 23.6729, HIGH + 'varful-ignis/'), ('Bârnărel', 47.3626, 25.3986, HIGH + 'varful-barnarel/'),
+    ('Cheia, Ciucaș', 45.4617, 25.9431, HIGH + 'muntii-ciucas-statiunea-cheia/'), ('Piatra Craiului', 45.52, 25.21, HIGH + 'piatra-craiului/'),
+    ('Bușteni, Bucegi', 45.412, 25.537, HIGH + 'busteni-muntii-bucegi/'), ('Piatra Secuiului', 46.455, 23.57, HIGH + 'piatra-secuiului-rimetea/'),
+]
+ALPS = {'AT', 'CH', 'IT', 'FR', 'DE', 'SI', 'LI'}
+
+
+def points(c):
+    if isinstance(c[0], (int, float)):
+        yield c
+    else:
+        for x in c:
+            yield from points(x)
+
+
+def main(areas, cams, out):
+    resorts, skipped = [[n, la, lo, site, cam] for n, la, lo, site, cam in ROMANIA], 0
+    for f in json.load(open(areas))['features']:
+        p = f['properties']
+        land = {x.get('iso3166_1Alpha2') for x in p.get('places') or []}
+        site = next((u for u in p.get('websites') or [] if u.startswith('http')), '')
+        if not land & ALPS or p.get('status') != 'operating' or 'downhill' not in p.get('activities', []) or not p.get('name'):
+            continue
+        q = list(points(f['geometry']['coordinates']))
+        w, e, s, n = min(x[0] for x in q), max(x[0] for x in q), min(x[1] for x in q), max(x[1] for x in q)
+        if not (43.5 < s and n < 48.4 and 5 < w and e < 17):
+            continue
+        if not site or len(site) > 160:
+            skipped += 1
+            continue
+        resorts.append([p['name'].split(',')[0].strip()[:40], round((s + n) / 2, 3), round((w + e) / 2, 3), site, '', *(round(v, 3) for v in (s, w, n, e))])
+    data = json.load(open(cams))
+    data = data.get('cams') if isinstance(data, dict) and 'cams' in data else list(data.values()) if isinstance(data, dict) else data
+    near = [[n, la, lo, u] for n, la, lo, u in HUTS]
+    for c in data:
+        # Only their own cameras: partners have rules of their own.
+        if c.get('offline') or c.get('hidden') or c.get('partner') or not c.get('latitude'):
+            continue
+        near.append([c['name'][:40], round(c['latitude'], 3), round(c['longitude'], 3), c['id'], round(c.get('direction') or 0)])
+    json.dump({'r': resorts, 'c': near}, open(out, 'w'), ensure_ascii=False, separators=(',', ':'))
+    print(len(resorts), 'resorts,', skipped, 'without a website,', len(near), 'cameras')
+
+
+if __name__ == '__main__':
+    main(*sys.argv[1:])
