@@ -905,6 +905,8 @@ body.dark .switch { background-color: #3a4f66; } body.dark .switch:checked { bac
   .wCard { border: 1px solid var(--line); border-radius: 14px; padding: 0 14px; min-width: 0; } .wCard .foldHead { border-top: 0; }
   .wCard .sec.fold { padding-bottom: 12px; }
 }
+/* weather right now: a card of its own under the verdict, on a phone too */
+.wxFirst { margin-top: 12px; } .wxFirst .wCard { border: 1px solid var(--line); border-radius: 14px; padding: 0 14px; } .wxFirst .foldHead { border-top: 0; } .wxFirst .sec.fold { padding-bottom: 12px; }
 /* all small cards open: the last one of the shorter column grows, so both end on the same line */
 @container (min-width: 560px) {
   .wall.level .wCol > .wCard:last-child:not([hidden]) { flex: 1 0 auto; display: flex; flex-direction: column; }

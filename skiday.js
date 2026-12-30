@@ -173,9 +173,9 @@
 
     if (r.near && r.near.d < 150) {
       const links = el('div', 'sdLinks');
-      const a1 = el('a', 'link', 'Webcams ›'); a1.href = `https://www.windy.com/-Webcams/webcams?${r.near.lat.toFixed(3)},${r.near.lng.toFixed(3)},11`;
+      const a1 = el('a', 'link', 'Webcams ›'); a1.href = TuraResorts.all(r.near.lat, r.near.lng).url;
       const a2 = el('a', 'link', 'Slopes open? ›'); a2.href = `https://www.google.com/search?q=${encodeURIComponent('stare pârtii ' + r.near.name)}`;
-      if (window.TuraResorts) TuraResorts.at(r.near.lat, r.near.lng, 6).then((x) => { if (!x) return; if (x.cam) a1.href = x.cam; if (x.site) a2.href = x.site; }).catch(() => {});
+      TuraResorts.at(r.near.lat, r.near.lng, 6).then(async (x) => { if (!x) return; if (x.site) a2.href = x.site; a1.href = (await TuraResorts.camOf(x)) || a1.href; }).catch(() => {});
       [a1, a2].forEach((a) => { a.target = '_blank'; a.rel = 'noopener'; links.append(a); });
       grid.append(tile(IC.lift(), 'Fallback: nearest ski area', r.near.name, `${Math.round(r.near.d)} km away in a straight line`, links));
     }

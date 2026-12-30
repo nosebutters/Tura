@@ -193,9 +193,11 @@
   // Every card has a fixed place: opening one only pushes down what is below it in its own column (Bogdan's wish).
   const COLUMN = { bestDays: 0, hikeBox: 0, tripsBox: 0, access: 1, notesBox: 1 };
   holder.append(wall); sheet.append(holder);
+  // The weather right now stands on its own, straight under the box with the verdict and the main danger (Bogdan's wish).
+  const first = el('div', 'cardWall wxFirst'), firstWall = el('div', 'wall'); first.append(firstWall); box.after(first);
   const SECTIONS = [
-    ['avy', 'Avalanche', L.size, () => { const r = T.lastA && T.lastA.spot === cur && T.lastA.a; return r && r.kind === 'rating' ? [r.levelName, sq(r.level)] : [text('#avyName')]; }],
     ['wxMore', 'Weather now', () => L.temp(-1), () => (w ? [`${Math.round(w.temp)}°`, ` · ${Math.round(w.wind)} km/h`] : [])],
+    ['avy', 'Avalanche', L.size, () => { const r = T.lastA && T.lastA.spot === cur && T.lastA.a; return r && r.kind === 'rating' ? [r.levelName, sq(r.level)] : [text('#avyName')]; }],
     ['skiDay', 'Ski day', L.snow, () => [text('#skiDay .sdTile b')]],
     ['bestDays', 'Best day', L.sun, () => [text('#bestDays .trend')]],
     ['access', 'Access', L.car, () => { const n = $('closures').children.length; return n ? [n === 1 ? '1 road closed' : `${n} roads closed`] : []; }],
@@ -209,7 +211,7 @@
     head.setAttribute('aria-controls', id);
     sec.classList.add('fold');
     const card = el('div', 'wCard' + (id in COLUMN ? '' : ' wide')); card.style.order = i;
-    card.append(head, sec); (id in COLUMN ? cols[COLUMN[id]] : wall).append(card);
+    card.append(head, sec); (id === 'wxMore' ? firstWall : id in COLUMN ? cols[COLUMN[id]] : wall).append(card);
     const paint = () => { const on = open.has(id); head.classList.toggle('open', on); sec.classList.toggle('shut', !on); head.setAttribute('aria-expanded', on); };
     head.onclick = () => { open.has(id) ? open.delete(id) : open.add(id); paint(); level(); };
     paint();

@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const T = window.Tura; if (!T) return;
-  const { el } = T, R = window.TuraRelief, FOTO = 'https://www.foto-webcam.eu/webcam/', RAD = Math.PI / 180;
+  const { el } = T, FOTO = 'https://www.foto-webcam.eu/webcam/', RAD = Math.PI / 180;
   const far = (a, b, c, d) => Math.hypot((a - c) * 111.2, (b - d) * 111.2 * Math.cos(a * RAD)); // km
   let list = null;
   function load() {
@@ -37,10 +37,17 @@
       .filter((c) => c.d <= km).sort((a, b) => a.d - b.d).filter((c) => !seen.has(c.url) && seen.add(c.url)).slice(0, most);
   }
 
+  // Every other webcam: Roxy World's list in Romania, Windy's map anywhere else.
+  const all = (lat, lng) => (Access.inRomania(lat, lng)
+    ? { title: 'All webcams in Romania', sub: 'roxy-world.ro', url: `https://www.roxy-world.ro/camere-live-${T.mode() === 'hike' ? 'munte' : 'schi'}` }
+    : { title: 'More webcams on a map', sub: 'Windy', url: `https://www.windy.com/-Webcams/webcams?${lat.toFixed(3)},${lng.toFixed(3)},11` });
+  // A resort's own webcams, or the closest camera when it is practically next door.
+  const camOf = async (r) => r.cam || ((await cams(r.lat, r.lng, 4, 1))[0] || {}).url;
+
   // ---------- the slope or lift under a tap ----------
   const KIND = { '#2E9E4F': 'Green slope', '#1E6FD6': 'Blue slope', '#D7263D': 'Red slope', '#15191f': 'Black slope', '#F08A00': 'Freeride slope', '#0E9488': 'Cross-country track' };
   function line(p) {
-    if (!R || !R.skiAt || !T.overlayIds().includes('ski')) return null;
+    const R = window.TuraRelief; if (!R || !R.skiAt || !T.overlayIds().includes('ski')) return null;
     const px = 40075016 * Math.cos(p.lat * RAD) / (256 * 2 ** T.zoom());
     return R.skiAt(p.lat, p.lng, Math.max(12, px * (T.is3d() ? 22 : 16)));
   }
@@ -51,14 +58,15 @@
     const name = el('b', `skiPill${lift ? ' lift' : ''}`, l.n || kind); if (l.n) name.translate = false; if (!lift) name.style.background = l.c;
     const sub = el('small', 'muted'); if (l.n) sub.append(el('span', '', kind));
     box.append(name, sub);
-    at(p.lat, p.lng, 6).then((r) => {
+    at(p.lat, p.lng, 6).then(async (r) => {
       if (!r) return;
+      const cam = await camOf(r);
       if (sub.childNodes.length) sub.append(' · '); const who = el('span', '', r.name); who.translate = false; sub.append(who);
       const row = el('div', 'skiGo'), go = (text, url, cls) => { const a = el('a', cls, text); a.href = url; a.target = '_blank'; a.rel = 'noopener'; row.append(a); return a; };
-      if (r.site) go('Resort website', r.site, 'main').title = host(r.site); if (r.cam) go('Webcams', r.cam, r.site ? '' : 'main');
+      if (r.site) go('Resort website', r.site, 'main').title = host(r.site); if (cam) go('Webcams', cam, r.site ? '' : 'main');
       if (row.childNodes.length) box.append(row); changed();
     }).catch(() => {});
     return box;
   }
-  window.TuraResorts = { at, cams, line, head, host };
+  window.TuraResorts = { at, cams, camOf, all, line, head, host };
 })();
