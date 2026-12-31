@@ -13,7 +13,7 @@
 
   // Snow forecast for the next 48 hours at every spot, in one call.
   async function snow48(spots) {
-    const url = 'https://api.open-meteo.com/v1/forecast?daily=snowfall_sum&forecast_days=3&timezone=auto'
+    const url = 'https://api.open-meteo.com/v1/forecast?daily=snowfall_sum,precipitation_sum,temperature_2m_max&forecast_days=3&timezone=auto'
       + `&latitude=${spots.map((s) => s.lat.toFixed(4)).join(',')}&longitude=${spots.map((s) => s.lng.toFixed(4)).join(',')}`;
     let j = await root.Conditions.json(url);
     if (!Array.isArray(j)) j = [j];

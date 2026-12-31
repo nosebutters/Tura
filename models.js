@@ -23,9 +23,8 @@
       const g = (k) => j.daily[`${k}_${id}`] || [];
       return { name, from, days: j.daily.time.map((_, i) => {
         const pr = g('precipitation_sum')[i], mx = g('temperature_2m_max')[i], mn = g('temperature_2m_min')[i];
-        let sn = g('snowfall_sum')[i];
-        // Some models leave snowfall empty: when it stays below freezing, count 1 mm of water as about 1 cm of snow.
-        if (!(sn > 0) && pr > 0 && mx != null && mx <= 0.5) sn = pr;
+        // Some models leave snowfall empty or see the mountain lower than it is: on a day below freezing all of it is snow.
+        const sn = Conditions.coldSnow(g('snowfall_sum')[i], pr, mx);
         return { snow: sn, rain: pr, max: mx, min: mn, gust: g('wind_gusts_10m_max')[i] };
       }) };
     }).filter((r) => r.days.some((x) => x.max != null)) };

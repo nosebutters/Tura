@@ -74,7 +74,8 @@ window.WxDetail = (() => {
       sums.forEach(([i, snow, rain]) => {
         let y = base;
         [['snow', snow], ['rain', rain]].forEach(([k, v]) => { if (v < 0.1) return; const h = Math.max(1.5, v / top * tall); svg.append(svgEl('rect', { x: PAD + i * W + 2, y: y - h, width: 3 * W - 4, height: h, rx: Math.min(3, h / 2), fill: `var(--${k})` })); y -= h + 2; });
-        const all = snow + rain; if (all >= 0.3) text(PAD + (i + 1.5) * W, y - 2, all < 1 ? all.toFixed(1) : `${r0(all)}`, halo);
+        // The amount with its unit on every bar; snow and rain in the same three hours get a line each.
+        [['cm', snow], ['mm', rain]].forEach(([unit, v]) => { if (v < 0.3) return; text(PAD + (i + 1.5) * W, y - 2, `${v < 1 ? v.toFixed(1) : r0(v)} ${unit}`, halo); y -= 11; });
       });
       return top;
     };
@@ -99,7 +100,7 @@ window.WxDetail = (() => {
         block((x, p) => { const v = Math.min(...p.map((h) => h.feels)); cell(x, 249, `${r0(v) || 0}°`, v <= 0 ? '#2f80ed' : '#e4572e', Math.min(0.45, 0.08 + Math.abs(v) / 50), v <= -15); });
         block((x, p) => cell(x, 271, `${Math.round(p.reduce((a, h) => a + h.frz, 0) / p.length / 50) * 50}`, '', 0));
         marks.push([61, 'Clouds'], [221, 'Gusts'], [245, 'Feels'], [267, '0° m']);
-        return [['lt', 'Temperature'], ['lr', 'Rain, mm'], ['ls', 'Snow, cm']];
+        return [['lt', 'Temperature'], ['ls', 'Snow in 3 hours'], ['lr', 'Rain in 3 hours']];
       },
       wind() {
         const high = hrs.some((h) => h.ridge != null), top = Math.max(40, Math.ceil(max(hrs.flatMap((h) => [h.gust, h.ridge]), (v) => v) / 20) * 20), y = (v) => 204 - v / top * 122;
@@ -118,10 +119,11 @@ window.WxDetail = (() => {
         return [['lc', 'Clouds: the darker, the thicker'], ['', 'km: how far you can see']];
       },
       snow() {
-        const top = bars(188, 108, 6); const step = top > 24 ? 10 : top > 11 ? 5 : 2; for (let v = 0; v <= top; v += step) rule(188 - v / top * 108, v);
+        const under = svgEl('g', {}); svg.append(under);
+        const top = bars(188, 108, 6), step = top > 24 ? 10 : top > 11 ? 5 : 2; for (let v = 0; v <= top; v += step) { rule(188 - v / top * 108, v); under.append(svg.lastChild); }
         marks.push([211, '%']);
         block((x, p) => { const v = Math.max(...p.map((h) => h.prob || 0)); cell(x, 214, `${v}`, 'var(--rain)', v / 100 * 0.35, v >= 50); });
-        return [['ls', 'Snow, cm in 3 hours'], ['lr', 'Rain, mm in 3 hours'], ['', '%: chance']];
+        return [['ls', 'Snow in 3 hours'], ['lr', 'Rain in 3 hours'], ['', '%: chance']];
       },
       frz() {
         const here = data.elevation, f = (h) => h.frz, lo = Math.floor(Math.min(here, ...hrs.map(f)) / 500) * 500, hi = Math.max(lo + 1500, Math.ceil(max(hrs, f) / 500) * 500), y = (v) => 210 - (v - lo) / (hi - lo) * 128, step = hi - lo > 2500 ? 1000 : 500;

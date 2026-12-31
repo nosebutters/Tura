@@ -11,11 +11,40 @@ window.Conditions = (() => {
         const r = await fetch(url, { signal: AbortSignal.timeout(ms) });
         if (r.status === 404) return null;
         if (!r.ok) throw new Error(`${r.status} ${url}`);
-        return await r.json();
+        const j = await r.json(); if (url.includes('open-meteo.com/v1/forecast')) (Array.isArray(j) ? j : [j]).forEach(frozen); return j;
       } catch (e) { if (e.name !== 'TimeoutError' && e.name !== 'AbortError') throw e; last = e; }
     }
     throw last;
   }
+
+  // The forecast model sees the mountains lower than they are. It then gives rain for a summit although it is -4° there and
+  // the freezing level is far below. Whatever falls in such an hour is counted as snow: 1 mm of water is 0.7 cm.
+  const RAINY = [51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82], SHOWER = [80, 81, 82];
+  const asSnow = (code, cm) => (SHOWER.includes(code) ? (cm < 1 ? 85 : 86) : cm < 0.5 ? 71 : cm < 1.5 ? 73 : 75);
+  function frozen(j) {
+    if (!j) return;
+    const H = j.hourly, D = j.daily;
+    if (H && H.snowfall && H.precipitation && H.temperature_2m) {
+      const day = {};
+      H.time.forEach((t, i) => {
+        const w = H.precipitation[i] || 0, temp = H.temperature_2m[i], frz = H.freezing_level_height && H.freezing_level_height[i];
+        if (w > 0 && temp != null && (frz == null ? temp <= -1 : temp <= 0 && frz <= j.elevation)) {
+          const cm = Math.max(H.snowfall[i] || 0, w * 0.7); H.snowfall[i] = Math.round(cm * 100) / 100;
+          if (H.weather_code && RAINY.includes(H.weather_code[i])) H.weather_code[i] = asSnow(H.weather_code[i], cm);
+        }
+        const d = day[t.slice(0, 10)] ||= { n: 0, snow: 0, water: 0 }; d.n++; d.snow += H.snowfall[i] || 0; d.water += w;
+      });
+      if (D && D.snowfall_sum) D.time.forEach((t, i) => {
+        const d = day[t]; if (!d || d.n < 23 || d.snow <= (D.snowfall_sum[i] || 0)) return;
+        D.snowfall_sum[i] = Math.round(d.snow * 100) / 100;
+        if (D.weather_code && RAINY.includes(D.weather_code[i]) && d.snow > d.water * 0.35) D.weather_code[i] = d.snow < 3 ? 71 : d.snow < 10 ? 73 : 75;
+      });
+      const c = j.current, k = c && c.weather_code != null ? H.time.findIndex((t) => t.slice(0, 13) === c.time.slice(0, 13)) : -1;
+      if (k >= 0 && RAINY.includes(c.weather_code) && !RAINY.includes(H.weather_code[k])) c.weather_code = asSnow(c.weather_code, H.snowfall[k]);
+    } else if (D && D.snowfall_sum && D.precipitation_sum && D.temperature_2m_max) D.time.forEach((t, i) => { D.snowfall_sum[i] = coldSnow(D.snowfall_sum[i], D.precipitation_sum[i], D.temperature_2m_max[i]); });
+  }
+  // The same for a whole day, when only the day's numbers are known.
+  const coldSnow = (cm, water, tmax) => (tmax != null && tmax <= 0 && water > 0 ? Math.max(cm || 0, Math.round(water * 70) / 100) : cm);
 
   // ---------- weather ----------
   const WX_WORDS = [
@@ -396,5 +425,5 @@ window.Conditions = (() => {
     return (water || 0) >= 0.15 ? { snow: false, text: `${water.toFixed(1)} mm` } : null;
   }
 
-  return { json, fall, weather: memo(weather), weatherFor, ahead, regionAt, avalanche, levelOn, turnBack, detail: memo(detail), wxWord, LEVEL_NAMES };
+  return { json, fall, coldSnow, weather: memo(weather), weatherFor, ahead, regionAt, avalanche, levelOn, turnBack, detail: memo(detail), wxWord, LEVEL_NAMES };
 })();

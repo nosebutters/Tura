@@ -14,7 +14,7 @@
   // Best day this week: a 0-10 score per day from wind, precipitation,
   // sunshine, visibility (fog/storms) and the current avalanche level.
   // =====================================================================
-  const DAILY = 'weather_code,wind_gusts_10m_max,precipitation_probability_max,snowfall_sum,sunshine_duration,daylight_duration,temperature_2m_max';
+  const DAILY = 'weather_code,wind_gusts_10m_max,precipitation_probability_max,snowfall_sum,precipitation_sum,sunshine_duration,daylight_duration,temperature_2m_max';
   function scoreDays(d0, level) {
     // Missing fields count as 0, so one absent value can't break the table.
     const d = new Proxy(d0, { get: (o, k) => o[k] || [] });
