@@ -10,7 +10,7 @@
   function load() {
     if (!list) {
       list = Conditions.json('data/places.json').then((j) => ({
-        r: j.r.map(([name, lat, lng, site, cam, s, w, n, e]) => ({ name, lat, lng, site, cam, box: e == null ? null : [s, w, n, e] })),
+        r: j.r.map(([name, lat, lng, site, cam, s, w, n, e, land]) => ({ name, lat, lng, site, cam, land: e == null ? 'RO' : land || '', also: e == null && (j.also || {})[name] || '', box: e == null ? null : [s, w, n, e] })),
         c: j.c.map(([name, lat, lng, u, dir]) => (dir == null ? { name, lat, lng, url: u } : { name, lat, lng, url: `${FOTO}${u}/`, pic: `${FOTO}${u}/current/180.jpg` }))
       }));
       list.catch(() => { list = null; });
@@ -35,6 +35,18 @@
     const j = await load(), seen = new Set();
     return [...j.r.filter((r) => r.cam).map((r) => ({ name: r.name, lat: r.lat, lng: r.lng, url: r.cam })), ...j.c].map((c) => ({ ...c, d: far(lat, lng, c.lat, c.lng), host: host(c.url) }))
       .filter((c) => c.d <= km).sort((a, b) => a.d - b.d).filter((c) => !seen.has(c.url) && seen.add(c.url)).slice(0, most);
+  }
+
+  // Ski resorts for the search box; "ski" or "pârtie" alone gives the ones closest to the middle of the map.
+  const LAND = { RO: 'Romania', AT: 'Austria', CH: 'Switzerland', IT: 'Italy', FR: 'France', DE: 'Germany', SI: 'Slovenia', LI: 'Liechtenstein' };
+  async function find(asked, near, most = 5) {
+    const ski = asked.kinds.has('ski'), hit = (r, s) => ({ lat: r.lat, lng: r.lng, name: r.name, s, sub: ['Ski resort', LAND[r.land]].filter(Boolean).join(' · ') });
+    const all = (await load()).r, away = (r) => far(near.lat, near.lng, r.lat, r.lng);
+    if (!asked.core.length) return ski ? all.map((r) => [away(r), r]).sort((a, b) => a[0] - b[0]).slice(0, most).map(([d, r]) => ({ ...hit(r, 1), sub: `Ski resort · ${Math.round(d)} km away` })) : [];
+    // "Cabana Omu" is no ski resort, "Muntele Mic" is: without the word ski, all the words have to fit.
+    const words = ski || !asked.kinds.size ? asked.core : TuraSearch.norm(asked.full).split(' ');
+    const found = all.map((r) => [TuraSearch.score(words, r.name, r.also), r]).filter(([s]) => s > 0), best = Math.max(0, ...found.map(([s]) => s));
+    return found.filter(([s]) => s >= (best >= 0.6 ? 0.6 : 0.3)).sort((a, b) => b[0] - a[0] || (b[1].land === 'RO') - (a[1].land === 'RO') || away(a[1]) - away(b[1])).slice(0, most).map(([s, r]) => hit(r, s));
   }
 
   // Every other webcam: Roxy World's list in Romania, Windy's map anywhere else.
@@ -68,5 +80,5 @@
     }).catch(() => {});
     return box;
   }
-  window.TuraResorts = { at, cams, camOf, all, line, head, host };
+  window.TuraResorts = { find, load, at, cams, camOf, all, line, head, host };
 })();

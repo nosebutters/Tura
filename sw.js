@@ -1,9 +1,9 @@
 // Keeps the app itself available offline, and remembers map tiles you've looked at.
-const APP = 'tura-app-v98';
+const APP = 'tura-app-v99';
 const TILES = 'tura-tiles-v1';
 const DATA = 'tura-data-v1';
-const SHELL = ['./', 'index.html', 'style.css?v=98', 'app.js?v=98', 'conditions.js?v=98', 'config.js?v=98', 'icons.js?v=98', 'access.js?v=98', 'slope.js?v=98', 'wxdetail.js?v=98', 'smoothmap.js?v=98', 'route.js?v=98', 'alerts.js?v=98', 'more.js?v=98', 'view3d.js?v=98', 'relief.js?v=98', 'trails.js?v=98', 'relief-worker.js?v=98', 'ux.js?v=98', 'vendor/qrcode.js', 'resorts.js?v=98', 'terrain.js?v=98', 'reports.js?v=98', 'hike.js?v=98', 'models.js?v=98', 'skiday.js?v=98', 'i18n.js?v=98', 'card.js?v=98', 'bulletin.js?v=98', 'tour.js?v=98', 'sync.js?v=98', 'manifest.webmanifest',
-  'vendor/leaflet.js', 'vendor/leaflet.css', 'vendor/inter.css?v=98',
+const SHELL = ['./', 'index.html', 'style.css?v=99', 'search.js?v=99', 'app.js?v=99', 'conditions.js?v=99', 'config.js?v=99', 'icons.js?v=99', 'access.js?v=99', 'slope.js?v=99', 'wxdetail.js?v=99', 'smoothmap.js?v=99', 'route.js?v=99', 'alerts.js?v=99', 'more.js?v=99', 'view3d.js?v=99', 'relief.js?v=99', 'trails.js?v=99', 'relief-worker.js?v=99', 'ux.js?v=99', 'vendor/qrcode.js', 'resorts.js?v=99', 'terrain.js?v=99', 'reports.js?v=99', 'hike.js?v=99', 'models.js?v=99', 'skiday.js?v=99', 'i18n.js?v=99', 'card.js?v=99', 'bulletin.js?v=99', 'tour.js?v=99', 'sync.js?v=99', 'manifest.webmanifest',
+  'vendor/leaflet.js', 'vendor/leaflet.css', 'vendor/inter.css?v=99',
   'vendor/fonts/inter-latin-400-normal.woff2', 'vendor/fonts/inter-latin-500-normal.woff2', 'vendor/fonts/inter-latin-600-normal.woff2', 'vendor/fonts/inter-latin-700-normal.woff2', 'icons/icon-192.png?v=2', 'icons/icon-512.png?v=2', 'icons/favicon.svg?v=2'];
 const TILE_HOSTS = ['tile.opentopomap.org', 'tiles.opensnowmap.org', 'tile.waymarkedtrails.org', 'server.arcgisonline.com', 'elevation-tiles-prod', 'tiles.mapterhorn.com'];
 const MAX_TILES = 6000;
@@ -73,7 +73,7 @@ self.addEventListener('fetch', (e) => {
 
 // Background alerts (Android, installed app): avalanche level changes and fresh snow.
 self.window = self;
-try { importScripts('conditions.js?v=98', 'alerts.js?v=98'); } catch (e) { /* offline at install */ }
+try { importScripts('conditions.js?v=99', 'alerts.js?v=99'); } catch (e) { /* offline at install */ }
 self.addEventListener('periodicsync', (e) => {
   if (e.tag !== 'tura-alerts' || !self.TuraAlerts) return;
   e.waitUntil((async () => {
