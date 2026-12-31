@@ -76,13 +76,14 @@ window.WxDetail = (() => {
     // Snow piles up through the day: dark is what falls in these three hours (the number on it), light what already fell since
     // midnight, so the last pile is the whole day. The top is 50 cm, more than nearly any day brings (Bogdan's limit); only
     // a bigger day makes it higher. Rain doesn't pile up: a bar for each three hours, full at 15 mm.
-    const bars = (base, tall) => {
+    // The overview keeps it simple: only what falls in the three hours, from the bottom, with 20 cm as the top.
+    const bars = (base, tall, piles) => {
       const sums = [], add = (p, snow) => p.reduce((a, h) => { const f = Conditions.fall(h.code, h.snow, h.precip); return a + (f && f.snow === snow ? parseFloat(f.text) : 0); }, 0);
       for (let i = hrs.findIndex(third), day = '', pile = 0; i < hrs.length; i += 3) {
         const p = hrs.slice(i, i + 3), d = p[0].time.slice(0, 10); if (d !== day) { day = d; pile = 0; }
-        const snow = add(p, true); sums.push({ i, snow, rain: add(p, false), old: pile }); pile += snow;
+        const snow = add(p, true); sums.push({ i, snow, rain: add(p, false), old: pile }); if (piles) pile += snow;
       }
-      const top = Math.max(50, max(sums, (x) => x.old + x.snow)), wet = Math.max(15, max(sums, (x) => x.rain));
+      const top = Math.max(piles ? 50 : 20, max(sums, (x) => x.old + x.snow)), wet = Math.max(15, max(sums, (x) => x.rain));
       const rect = (x, y, w, h, fill, opacity) => svg.append(svgEl('rect', { x, y, width: w, height: h, rx: Math.min(3, h / 2), fill, opacity }));
       sums.forEach(({ i, snow, rain, old }) => {
         const x = PAD + i * W + 2, w = 3 * W - 4, both = snow >= 0.3 && rain >= 0.3, half = both ? w / 2 - 1 : w, low = old / top * tall;
@@ -113,7 +114,7 @@ window.WxDetail = (() => {
         block((x, p) => { const v = Math.min(...p.map((h) => h.feels)); cell(x, 249, `${r0(v) || 0}°`, v <= 0 ? '#2f80ed' : '#e4572e', Math.min(0.45, 0.08 + Math.abs(v) / 50), v <= -15); });
         block((x, p) => cell(x, 271, `${Math.round(p.reduce((a, h) => a + h.frz, 0) / p.length / 50) * 50}`, '', 0));
         marks.push([61, 'Clouds'], [221, 'Gusts'], [245, 'Feels'], [267, '0° m']);
-        return [['lt', 'Temperature'], ['ls', 'Snow in 3 hours'], ['lo', 'Already fallen'], ['lr', 'Rain in 3 hours']];
+        return [['lt', 'Temperature'], ['ls', 'Snow in 3 hours'], ['lr', 'Rain in 3 hours']];
       },
       wind() {
         const high = hrs.some((h) => h.ridge != null), top = Math.max(40, Math.ceil(max(hrs.flatMap((h) => [h.gust, h.ridge]), (v) => v) / 20) * 20), y = (v) => 204 - v / top * 122;
@@ -133,7 +134,7 @@ window.WxDetail = (() => {
       },
       snow() {
         const under = svgEl('g', {}); svg.append(under);
-        const top = bars(188, 108); for (let v = 0; v <= top; v += top > 100 ? 50 : 10) { rule(188 - v / top * 108, v % 50 ? v : v ? `${v} cm` : 0); under.append(svg.lastChild); }
+        const top = bars(188, 108, true); for (let v = 0; v <= top; v += top > 100 ? 50 : 10) { rule(188 - v / top * 108, v % 50 ? v : v ? `${v} cm` : 0); under.append(svg.lastChild); }
         marks.push([211, '%']);
         block((x, p) => { const v = Math.max(...p.map((h) => h.prob || 0)); cell(x, 214, `${v}`, 'var(--rain)', v / 100 * 0.35, v >= 50); });
         return [['ls', 'Snow in 3 hours'], ['lo', 'Already fallen'], ['lr', 'Rain in 3 hours'], ['', '%: chance']];
