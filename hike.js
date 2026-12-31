@@ -154,24 +154,37 @@
       const rels = (j.elements || []).filter((e) => e.type === 'relation');
       if (!rels.length) { if (T.busy) return; return T.facts(latlng, 'No marked trail right there. Zoom in and click on the coloured line.'); }
       if (T.busy) return;
-      // Prefer local trails over very long ones (E8, Via Transilvanica...).
-      const built = rels.map((rel) => {
-        const ways = rel.members.filter((m) => m.type === 'way' && m.geometry && m.geometry.length > 1).map((m) => m.geometry.map((g) => [g.lat, g.lon]));
-        if (!ways.length) return null;
-        let pts = stitch(ways, [latlng.lat, latlng.lng]);
-        if (pts.length > 1500) { const k = pts.length / 1500, t = []; for (let i = 0; i < 1500; i++) t.push(pts[Math.floor(i * k)]); t.push(pts[pts.length - 1]); pts = t; }
-        const tg = rel.tags || {};
-        return { pts, name: tg.name || [tg.from, tg.to].filter(Boolean).join(' – ') || tg.ref || 'Marked trail', sym: tg['osmc:symbol'] || '' };
-      }).filter(Boolean).sort((a, b) => a.pts.length - b.pts.length);
-      if (!built.length) return;
-      const pick = built[0];
-      const COL = { red: 'Red', blue: 'Blue', yellow: 'Yellow', green: 'Green' }, SH = { stripe: 'stripe', bar: 'stripe', cross: 'cross', triangle: 'triangle', dot: 'dot', circle: 'circle' };
-      const m = pick.sym.match(/^(\w+):\w*:(\w+?)_(\w+)/);
-      const mark = m && COL[m[2]] && SH[m[3]] ? `${COL[m[2]]} ${SH[m[3]]} · ` : '';
-      window.TuraRoute.open({ id: crypto.randomUUID(), name: (mark + pick.name).slice(0, 80), pts: pick.pts, ele: null, saved: false });
-      T.toast(built.length > 1 ? `Trail loaded. ${built.length - 1} more pass here, click again nearby for another.` : 'Trail loaded as a route. Press Save to keep it.');
+      showTrail(rels, latlng);
     } catch (e) { if (!T.busy) T.facts(latlng); /* no connection for trails: the ground is still worth a look */ } finally { busy = false; }
   }
+  // Prefer local trails over very long ones (E8, Via Transilvanica...).
+  function showTrail(rels, latlng) {
+    const built = rels.map((rel) => {
+      const ways = rel.members.filter((m) => m.type === 'way' && m.geometry && m.geometry.length > 1).map((m) => m.geometry.map((g) => [g.lat, g.lon]));
+      if (!ways.length) return null;
+      let pts = stitch(ways, [latlng.lat, latlng.lng]);
+      if (pts.length > 1500) { const k = pts.length / 1500, t = []; for (let i = 0; i < 1500; i++) t.push(pts[Math.floor(i * k)]); t.push(pts[pts.length - 1]); pts = t; }
+      const tg = rel.tags || {};
+      return { pts, name: tg.name || [tg.from, tg.to].filter(Boolean).join(' – ') || tg.ref || 'Marked trail', sym: tg['osmc:symbol'] || '' };
+    }).filter(Boolean).sort((a, b) => a.pts.length - b.pts.length);
+    if (!built.length) return false;
+    const pick = built[0];
+    const COL = { red: 'Red', blue: 'Blue', yellow: 'Yellow', green: 'Green' }, SH = { stripe: 'stripe', bar: 'stripe', cross: 'cross', triangle: 'triangle', dot: 'dot', circle: 'circle' };
+    const m = pick.sym.match(/^(\w+):\w*:(\w+?)_(\w+)/);
+    const mark = m && COL[m[2]] && SH[m[3]] ? `${COL[m[2]]} ${SH[m[3]]} · ` : '';
+    window.TuraRoute.open({ id: crypto.randomUUID(), name: (mark + pick.name).slice(0, 80), pts: pick.pts, ele: null, saved: false });
+    T.toast(built.length > 1 ? `Trail loaded. ${built.length - 1} more pass here, click again nearby for another.` : 'Trail loaded as a route. Press Save to keep it.');
+    return true;
+  }
+  // A trail picked in the search box: { trail: its number in OpenStreetMap, lat, lng }. `other` runs when it can't be fetched.
+  async function open(t, other) {
+    T.toast('Loading the trail…');
+    try {
+      const j = await window.overpass(`[out:json][timeout:20];relation(${+t.trail});out geom;`), rels = (j.elements || []).filter((e) => e.type === 'relation');
+      if (!rels.length || !showTrail(rels, t)) throw new Error('no trail');
+    } catch { other(); T.toast('The trail did not load. This is a point on it.'); }
+  }
+  window.TuraTrail = { open };
   map.on('click', (e) => {
     if (T.mode() !== 'hike' || T.busy || map.getZoom() < 12) return;
     const st = window.TuraRoute && window.TuraRoute.state();

@@ -841,10 +841,10 @@
 
   // Suggestions as you type (Photon, OpenStreetMap data, forgiving with spelling),
   // with your saved spots first. Enter falls back to a wider Nominatim search.
-  const pick = (lat, lng, name) => {
+  const pick = (lat, lng, name, zoom = 14) => {
     hideResults(); $('q').blur();
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-    map.setView([lat, lng], 14);
+    map.setView([lat, lng], zoom);
     const hit = spots.find((s) => Math.abs(s.lat - lat) < 1e-4 && Math.abs(s.lng - lng) < 1e-4);
     openSpot(hit || { id: crypto.randomUUID(), lat, lng, name, notes: '', alt: null });
   };
@@ -857,13 +857,17 @@
     items.forEach((it) => {
       const li = el('li', it.saved ? 'savedHit' : '', it.name);
       li.append(el('small', null, it.sub));
-      li.onclick = () => (it.saved ? (hideResults(), $('q').blur(), map.setView([it.saved.lat, it.saved.lng], 14), openSpot(it.saved)) : pick(it.lat, it.lng, it.name));
+      li.onclick = () => {
+        if (it.route || it.trail) { hideResults(); $('q').blur(); if (it.route) TuraRoute.open(it.route); else TuraTrail.open(it, () => pick(it.lat, it.lng, it.name)); return; }
+        if (it.saved) { hideResults(); $('q').blur(); map.setView([it.saved.lat, it.saved.lng], 14); openSpot(it.saved); } else pick(it.lat, it.lng, it.name, it.zoom);
+      };
       results.append(li);
     });
   }
   // What the map data calls a place, in words people use.
   const PLACE = { peak: 'Peak', volcano: 'Peak', alpine_hut: 'Hut', wilderness_hut: 'Shelter', chalet: 'Chalet', saddle: 'Pass', mountain_pass: 'Pass', ridge: 'Ridge', mountain_range: 'Mountains', village: 'Village', hamlet: 'Village', municipality: 'Village', town: 'Town', city: 'City', lake: 'Lake', water: 'Lake', reservoir: 'Lake', winter_sports: 'Ski area', stream: 'Stream', waterfall: 'Waterfall', parking: 'Parking' };
-  const OFKIND = { ski: ['winter_sports'], hut: ['alpine_hut', 'wilderness_hut', 'chalet'], peak: ['peak', 'volcano', 'ridge', 'mountain_range'], lake: ['lake', 'water', 'reservoir'], pass: ['saddle', 'mountain_pass'] };
+  // The same kinds in the app's own list of names (names.js).
+  const OWN = { peak: 'peak', volcano: 'peak', alpine_hut: 'hut', chalet: 'hut', wilderness_hut: 'shelter', saddle: 'pass', mountain_pass: 'pass', ridge: 'ridge', mountain_range: 'range', village: 'village', hamlet: 'village', municipality: 'village', town: 'town', city: 'town', lake: 'lake', water: 'lake', reservoir: 'lake', waterfall: 'fall', cave_entrance: 'cave' };
   let typeTimer, typeSeq = 0, shownFor = '';
   async function suggest(q) {
     const seq = ++typeSeq, asked = TuraSearch.parse(q), { core, kinds, text, full } = asked, { norm } = TuraSearch;
@@ -873,14 +877,26 @@
       .map(([, s]) => ({ saved: s, lat: s.lat, lng: s.lng, name: s.name, sub: `Saved${s.alt != null ? ' · ' + s.alt + ' m' : ''}` }));
     // Bias to the map when zoomed in, otherwise to Romania.
     const c = map.getZoom() >= 9 ? map.getCenter() : { lat: 45.8, lng: 24.9 }, ski = kinds.has('ski');
-    // The same place twice: once saved and once found, or a resort that the map data also draws as a ski area.
-    const twice = (list) => list.filter((x, i) => !list.slice(0, i).some((y) => (y.saved || x.area || x.kind === y.kind) && norm(x.name) === norm(y.name) && Math.hypot((x.lat - y.lat) * 111, (x.lng - y.lng) * 78) < 3));
-    // The resorts come from the app itself, so they show at once and also without signal.
-    const resorts = await TuraResorts.find(asked, c).catch(() => []);
+    // Saved routes, by the same rules.
+    const routes = other ? [] : (window.TuraRoute ? TuraRoute.routes() : []).map((r) => [norm(r.name || '').includes(norm(q)) ? 2 : TuraSearch.score(core, r.name || ''), r]).filter(([n]) => n >= 0.6).sort((x, y) => y[0] - x[0]).slice(0, 2)
+      .map(([, r]) => ({ saved: r, route: r, lat: r.pts[0][0], lng: r.pts[0][1], name: r.name, sub: 'Saved route' }));
+    const own = [...mine, ...routes];
+    // The same place twice: once saved and once found, in the app's own list and on the internet, or a resort that the map data also draws as a ski area.
+    const bare = (x) => TuraSearch.parse(x.name).core.join(' ') || norm(x.name); // "Cabana Omu" is "Omu Chalet"
+    const kin = (x) => (x.k === 'town' ? 'village' : x.k === 'shelter' ? 'hut' : x.k || x.kind);
+    const twice = (list) => list.filter((x, i) => !list.slice(0, i).some((y) => (((y.saved && !y.route) || x.area) && norm(x.name) === norm(y.name) || (!y.saved && kin(x) === kin(y) && bare(x) === bare(y))) && Math.hypot((x.lat - y.lat) * 111, (x.lng - y.lng) * 78) < (kin(x) === 'village' ? 8 : 3)));
+    // Both lists come from the app itself, so they show at once and also without signal.
+    const [resorts, names] = await Promise.all([
+      TuraResorts.find(asked, c).then((l) => l.map((x) => ({ ...x, r: x.s + (ski || mode === 'ski' ? 0.5 : 0.05) }))).catch(() => []),
+      TuraNames.find(asked, c, mode).catch(() => [])]);
     if (seq !== typeSeq) return;
-    const show = (found, msg) => { showResults(ski || (mode === 'ski' && resorts[0]?.s > 0.8) ? twice([...mine, ...resorts, ...found]) : twice([...mine, ...found, ...resorts.slice(0, 2)]), msg); shownFor = q; };
-    if (mine.length || (resorts.length && ski)) show([], '');
-    if (!core.length) { if (!resorts.length && !mine.length) hideResults(); return; }
+    const show = (found, msg) => {
+      const all = [...resorts, ...names, ...found].sort((x, y) => y.r - x.r);
+      // Half-matching names are only a help when nothing fits well.
+      showResults(twice([...own, ...all.filter((x) => x.r >= all[0].r - 0.7)]).slice(0, 8), msg); shownFor = q;
+    };
+    if (own.length || resorts.length || names.length) show([], '');
+    if (!core.length) { if (!resorts.length && !own.length) hideResults(); return; }
     try {
       // The map search knows names only: with "ski" or "vf" in front it finds nothing, so it is asked for the name itself.
       const ask = (t, box) => fetch(`https://photon.komoot.io/api/?limit=8&lat=${c.lat.toFixed(3)}&lon=${c.lng.toFixed(3)}${box ? '&bbox=5,43,30.5,49' : ''}&q=${encodeURIComponent(t)}`, { signal: AbortSignal.timeout(15e3) })
@@ -891,24 +907,21 @@
       const lists = await Promise.all(asks);
       if (seq !== typeSeq) return;
       if (lists.every((l) => !l)) throw new Error('no answer');
-      const HOME = ['RO', 'AT', 'CH', 'IT', 'FR', 'DE', 'SI'], want = [...kinds].flatMap((k) => OFKIND[k]);
-      const GOOD = ['peak', 'alpine_hut', 'wilderness_hut', 'saddle', 'ridge', 'volcano', 'village', 'town', 'city', 'hamlet', 'lake', 'winter_sports', 'mountain_range'];
-      const seen = new Set();
-      const found = lists.flatMap((l) => l || []).filter((f) => {
+      const HOME = ['RO', 'AT', 'CH', 'IT', 'FR', 'DE', 'SI'], seen = new Set();
+      const found = lists.flatMap((l) => (l || []).map((f, idx) => [f, idx])).filter(([f]) => {
         const k = f.properties.osm_type + f.properties.osm_id;
         if (seen.has(k)) return false; seen.add(k); return true;
-      }).map((f, idx) => {
-        const p = f.properties, [lng, lat] = f.geometry.coordinates, k = p.osm_value;
-        const hay = norm([p.name, p.city, p.county, p.state, p.district].filter(Boolean).join(' '));
-        let score = -idx;
-        if (HOME.includes(p.countrycode)) score += 20;
-        if (GOOD.includes(k)) score += 10; else if (/^(highway|railway|waterway|landuse|building|boundary)$/.test(p.osm_key)) score -= 10; // streets, stops and streams last
-        if (want.includes(k)) score += 15;
-        score += words.filter((w) => hay.includes(w)).length * 8;
-        return { score, lat, lng, kind: PLACE[k] || k, area: k === 'winter_sports', plain: !PLACE[k], away: !(lat > 34 && lat < 72 && lng > -12 && lng < 42), name: p.name || q, sub: [PLACE[k] || '', p.ele ? p.ele + ' m' : '', p.city || p.county || p.state, p.country].filter(Boolean).join(' · ') };
-      }).sort((x, y) => y.score - x.score);
+      }).map(([f, idx]) => {
+        const p = f.properties, [lng, lat] = f.geometry.coordinates, k = p.osm_value, away = !(lat > 34 && lat < 72 && lng > -12 && lng < 42);
+        const x = { lat, lng, k: OWN[k], name: p.name || q, more: +p.ele || 0, kind: PLACE[k] || k, area: k === 'winter_sports', plain: !PLACE[k], away };
+        // Without a match in the letters it was found under another name, such as one in English.
+        const s = TuraSearch.score(core, x.name, [p.city, p.county, p.state, p.district].filter(Boolean).join(' ')) || 0.45;
+        x.r = TuraNames.rank(asked, c, mode, x, s) - idx * 0.01 + (HOME.includes(p.countrycode) ? 0.1 : 0) - (x.plain ? 0.4 : 0) - (away ? 0.3 : 0);
+        x.sub = [PLACE[k] || '', p.ele ? p.ele + ' m' : '', p.city || p.county || p.state, p.country].filter(Boolean).join(' · ');
+        return x;
+      }).sort((x, y) => y.r - x.r);
       // Streets, shops and places on other continents only fill the list when there is little else.
-      const close = found.filter((x) => !x.away && !x.plain), some = found.filter((x) => !x.away), known = mine.length + resorts.length;
+      const close = found.filter((x) => !x.away && !x.plain), some = found.filter((x) => !x.away), known = own.length + resorts.length + names.filter((x) => x.r > 0.95).length;
       show((close.length + known > 2 ? close : some.length + known ? some : found).slice(0, 7), 'No places found, press Enter to search wider');
     } catch {
       if (seq === typeSeq) show([], 'Search needs an internet connection');
@@ -920,7 +933,7 @@
     if (q.length < 2) { hideResults(); return; }
     typeTimer = setTimeout(() => suggest(q), 300);
   });
-  $('q').addEventListener('focus', () => TuraResorts.load().catch(() => {}), { once: true });
+  $('q').addEventListener('focus', () => { TuraResorts.load().catch(() => {}); TuraNames.load().catch(() => {}); });
 
   $('search').onsubmit = async (e) => {
     e.preventDefault();

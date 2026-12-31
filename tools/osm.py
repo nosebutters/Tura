@@ -115,7 +115,7 @@ class Shapes(osmium.SimpleHandler):
 
     def named(self, o, lon, lat, k=None, name=None, more=0):
         k = k or sort_of(o.tags)
-        if k:
+        if k and (hasattr(o, 'location') or k not in ('town', 'village')):  # a town's outline has its name too
             self.names.append((k, ' '.join((name or o.tags.get('name') or o.tags.get('piste:name')).split())[:100], round(lat, 4), round(lon, 4), more))
 
     def place(self, o, lon, lat):
