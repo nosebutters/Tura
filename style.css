@@ -255,11 +255,16 @@ textarea::placeholder { color: var(--ink2); }
 .chipBtn b { font-size: 15px; } .chipBtn small { color: var(--ink2); }
 .chartWrap { overflow-x: auto; margin: 6px -16px 0; padding: 0 16px; -webkit-overflow-scrolling: touch; }
 .chart { display: flex; position: relative; width: max-content; } .chart > svg { flex: none; }
-.chartAxis { position: sticky; left: -16px; z-index: 1; flex: none; width: 50px; margin: 0 -34px 0 -16px; background: linear-gradient(90deg, var(--paper) 92%, transparent); pointer-events: none; }
-.chartAxis span { position: absolute; left: 16px; transform: translateY(-50%); font-size: 10px; line-height: 1; color: var(--ink2); }
+.chartAxis { position: sticky; left: -16px; z-index: 1; flex: none; width: calc(16px + 38px * var(--k, 1)); margin: 0 calc(-38px * var(--k, 1)) 0 -16px; background: linear-gradient(90deg, var(--paper) 92%, transparent); pointer-events: none; }
+.chartAxis span { position: absolute; left: 16px; transform: translateY(-50%); font-size: calc(10px * var(--k, 1)); line-height: 1; color: var(--ink2); white-space: nowrap; }
+.chartFull { position: fixed; inset: 0; z-index: 3000; display: flex; flex-direction: column; background: var(--paper); padding: 0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); }
+.chartFull.turned { inset: auto; top: 0; left: 0; width: 100vh; width: 100dvh; height: 100vw; transform-origin: 0 0; transform: translateX(100vw) rotate(90deg); }
+.chartFullBar { flex: none; display: flex; align-items: center; gap: 8px; height: 46px; } .chartFullBar b { flex: 0 1 auto; max-width: 30%; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chartFull .chartWrap { flex: none; margin-top: auto; overflow-y: hidden; overscroll-behavior: contain; } .chartFull .legend { flex: none; margin: 4px 0 auto; }
 .chartTip { position: absolute; top: 58px; z-index: 2; padding: 8px 10px; border-radius: 12px; background: var(--paper); box-shadow: 0 2px 14px rgba(15, 42, 68, .28); font-size: 12px; line-height: 1.45; white-space: nowrap; pointer-events: none; }
 .chartTip div { display: flex; justify-content: space-between; gap: 14px; color: var(--ink2); } .chartTip b { color: var(--ink); font-variant-numeric: tabular-nums; }
-.chartPick { display: flex; gap: 6px; overflow-x: auto; margin: 4px -16px 0; padding: 4px 16px 6px; scrollbar-width: none; } .chartPick::-webkit-scrollbar { display: none; }
+.chartBar { display: flex; align-items: center; gap: 6px; margin: 4px 0 0 -16px; } .chartMax { flex: none; width: 34px; height: 34px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 17px; background: var(--ground); color: var(--ink); } .chartMax svg { width: 18px; height: 18px; }
+.chartPick { flex: 1; min-width: 0; display: flex; gap: 6px; overflow-x: auto; padding: 4px 8px 6px 16px; mask-image: linear-gradient(90deg, #000 calc(100% - 14px), transparent); scrollbar-width: none; } .chartPick::-webkit-scrollbar { display: none; }
 .chartPick button { flex: none; height: 32px; padding: 0 12px; border: 0; border-radius: 16px; background: var(--ground); color: var(--ink2); font-size: 13px; font-weight: 600; } .chartPick button.on { background: var(--ink); color: var(--paper); }
 :root { --wind: #14A3A3; --gust: #D9730D; --ridge: #5B5BD6; --cloud: #6B88A6; --hot: #C8401A; } body.dark { --ridge: #8C8CF5; --cloud: #8FA9C4; --hot: #FF8A65; }
 .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--ink2); margin-top: 6px; }

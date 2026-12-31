@@ -10,7 +10,8 @@ window.WxDetail = (() => {
   const DIRS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
   const NS = 'http://www.w3.org/2000/svg';
 
-  let onClose = null, views = 0;
+  let onClose = null, views = 0, skip = false; // skip: the next step back only closes the full screen chart
+  const screen0 = window.screen.orientation || { lock: () => Promise.reject(new Error('no')), unlock() {} };
   const KINDS = [['all', 'Overview'], ['wind', 'Wind'], ['cloud', 'Clouds'], ['snow', 'Rain and snow'], ['frz', 'Freezing level']];
 
   const dayName = (d, i) => (i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : DAY.format(new Date(d + 'T12:00')));
@@ -23,7 +24,7 @@ window.WxDetail = (() => {
 
   // One forecast on the page. `at` holds the elements it draws into; `toTop` runs when a day in the week list is picked.
   function view(at, toTop) {
-  let data = null, dayIdx = 0;
+  let data = null, dayIdx = 0, place = null;
   const gid = `tg${++views}`;
   // What a day brings: ['snow', '12 cm']. When the other weather models see something quite different it is a range, '5–12 cm'.
   let others = null;
@@ -34,13 +35,13 @@ window.WxDetail = (() => {
   }
 
   // One wide, scrollable chart for all 7 days. The buttons above it pick what it shows; the days, icons and hours stay the same.
-  const W = 14, PAD = 34; // px per hour, room for the numbers on the left
+  const W = 14, PAD = 38; // px per hour, room for the numbers on the left
   const mid = (i) => PAD + i * W + W / 2;
   const third = (h) => +h.time.slice(11, 13) % 3 === 0;
   const max = (list, f) => Math.max(...list.map(f).filter((v) => v != null));
   function drawChart() {
     const hrs = data.hours, H = show === 'all' ? 278 : 232, width = PAD + hrs.length * W + 12, last = width - 12;
-    const svg = svgEl('svg', { width, height: H, viewBox: `0 0 ${width} ${H}` }), marks = []; // marks: the numbers on the left
+    const k = at.fit ? at.fit(H) : 1, svg = svgEl('svg', { width: width * k, height: H * k, viewBox: `0 0 ${width} ${H}` }), marks = []; // marks: the numbers on the left
     const text = (x, y, t, o = {}) => { const e = svgEl('text', { x, y, 'font-size': 10, 'text-anchor': 'middle', fill: 'var(--ink)', ...o }); e.textContent = t; svg.append(e); return e; };
     const halo = { 'font-weight': 600, stroke: 'var(--paper)', 'stroke-width': 3, 'paint-order': 'stroke', 'stroke-linejoin': 'round' };
     const rule = (y, t, zero) => { svg.append(svgEl('line', { x1: PAD, x2: last, y1: y, y2: y, stroke: zero ? '#4fb6e8' : 'var(--line)', 'stroke-width': zero ? 1.5 : 1, 'stroke-dasharray': zero ? '4 3' : '' })); if (t != null) marks.push([y, t]); };
@@ -123,12 +124,12 @@ window.WxDetail = (() => {
         return [['lw', 'Wind, km/h'], ['lg', 'Gusts'], ...(high ? [['lh', 'On ridges']] : [])];
       },
       cloud() {
-        const rows = [['Upper', 'high'], ['Middle', 'midC'], ['Lower', 'low']];
-        rows.forEach(([n, k], r) => { const y0 = 62 + r * 34; marks.push([y0 + 15, n]); hrs.forEach((h, i) => { const v = h[k]; if (v > 0) svg.append(svgEl('rect', { x: PAD + i * W, y: y0, width: W, height: 30, 'shape-rendering': 'crispEdges', fill: 'var(--cloud)', opacity: (v / 100).toFixed(2) })); }); svg.append(svgEl('line', { x1: PAD, x2: last, y1: y0 + 32, y2: y0 + 32, stroke: 'var(--line)' })); });
-        marks.push([178, 'All'], [206, 'km']);
+        const rows = [['Upper', 'high', '8 km +'], ['Middle', 'midC', '3–8 km'], ['Lower', 'low', '0–3 km']];
+        rows.forEach(([n, k, high], r) => { const y0 = 62 + r * 34; marks.push([y0 + 9, n], [y0 + 21, high]); hrs.forEach((h, i) => { const v = h[k]; if (v > 0) svg.append(svgEl('rect', { x: PAD + i * W, y: y0, width: W, height: 30, 'shape-rendering': 'crispEdges', fill: 'var(--cloud)', opacity: (v / 100).toFixed(2) })); }); svg.append(svgEl('line', { x1: PAD, x2: last, y1: y0 + 32, y2: y0 + 32, stroke: 'var(--line)' })); });
+        marks.push([178, 'All'], [206, 'Vis.']);
         hrs.forEach((h, i) => { if (!third(h)) return; text(mid(i), 182, `${r0(h.cloud)}%`, { 'font-weight': 600 });
           const fog = h.vis < 1000; text(mid(i), 210, h.vis >= 10000 ? '10+' : h.vis >= 1000 ? r0(h.vis / 1000) : (h.vis / 1000).toFixed(1), { 'font-weight': fog ? 700 : 500, fill: fog ? 'var(--hot)' : 'var(--ink2)' }); });
-        return [['lc', 'Clouds: the darker, the thicker'], ['', 'km: how far you can see']];
+        return [['lc', 'Clouds: the darker, the thicker'], ['', 'Vis.: how far you can see, in km']];
       },
       snow() {
         const under = svgEl('g', {}); svg.append(under);
@@ -154,35 +155,39 @@ window.WxDetail = (() => {
     if (nowIdx >= 0) svg.append(svgEl('line', { x1: mid(nowIdx), x2: mid(nowIdx), y1: 56, y2: H, stroke: 'var(--ink)', 'stroke-width': 1.5, 'stroke-dasharray': '2 2' }));
 
     // The numbers on the left stay in view while the chart scrolls under them.
-    const axis = el('div', 'chartAxis'); marks.forEach(([y, t]) => { const m = el('span', '', `${t}`); m.style.top = `${y}px`; axis.append(m); });
+    const axis = el('div', 'chartAxis'); marks.forEach(([y, t]) => { const m = el('span', '', `${t}`); m.style.top = `${y * k}px`; axis.append(m); });
     const tip = el('div', 'chartTip'), cur = svgEl('line', { y1: 56, y2: H, stroke: 'var(--ink)', 'stroke-width': 1, opacity: 0 }); tip.hidden = true; svg.append(cur);
     const keep = at.wrap.scrollLeft; at.chart.textContent = ''; at.chart.append(axis, svg, tip); at.wrap.scrollLeft = keep;
+    at.chart.style.setProperty('--k', k);
+    // How far along the chart, also when the full screen is turned on its side with CSS.
+    const along = (e) => { const r = svg.getBoundingClientRect(); return at.turned && at.turned() ? e.clientY - r.top : e.clientX - r.left; };
     // Everything about one hour: a tap, or the mouse over it.
     const point = (e) => {
-      const i = Math.floor((e.clientX - svg.getBoundingClientRect().left - PAD) / W), h = hrs[i];
+      const i = Math.floor((along(e) / k - PAD) / W), h = hrs[i];
       if (!h || (e.type === 'click' && !tip.hidden && tip.dataset.i === `${i}`)) { hide(); return; }
       const f = Conditions.fall(h.code, h.snow, h.precip), row = (k, ...v) => { const d = el('div'); d.append(el('span', '', k), el('b', '', v.join(''))); tip.append(d); };
       tip.textContent = ''; tip.dataset.i = i; tip.hidden = false; const when = el('strong'); when.append(el('span', '', dayName(h.time.slice(0, 10), data.days.findIndex((d) => h.time.startsWith(d.date)))), ` ${h.time.slice(11, 16)}`); tip.append(when);
       row('Temperature', `${r0(h.temp) || 0}°`); row('Feels like', `${r0(h.feels) || 0}°`); row(f && f.snow ? 'Snow' : 'Rain', f ? f.text : '0', h.prob != null ? ` · ${h.prob}%` : '');
       row('Wind', `${r0(h.wind)} km/h`); row('Wind gusts', `${r0(h.gust)} km/h`); if (h.ridge != null) row('Ridges', `${r0(h.ridge)} km/h`);
       row('Clouds', `${r0(h.cloud)}%`); row('Freezing level', `${Math.round(h.frz / 50) * 50} m`);
-      const x = mid(i), left = at.wrap.scrollLeft, side = x + 14 + tip.offsetWidth > left + at.wrap.clientWidth - 20;
-      tip.style.left = `${side ? x - 10 - tip.offsetWidth : x + 10}px`; cur.setAttribute('x1', x); cur.setAttribute('x2', x); cur.setAttribute('opacity', 0.7);
+      const x = mid(i), px = x * k, left = at.wrap.scrollLeft, side = px + 14 + tip.offsetWidth > left + at.wrap.clientWidth - 20;
+      tip.style.left = `${side ? px - 10 - tip.offsetWidth : px + 10}px`; cur.setAttribute('x1', x); cur.setAttribute('x2', x); cur.setAttribute('opacity', 0.7);
     };
     const hide = () => { tip.hidden = true; cur.setAttribute('opacity', 0); };
     svg.addEventListener('click', (e) => { if (!matchMedia('(hover: hover)').matches) point(e); });
     svg.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') point(e); });
     svg.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') hide(); });
-    return { W, PAD };
+    return { W: W * k, PAD: PAD * k };
   }
 
   // What the chart shows. The choice stays for the next place too.
-  let show = (() => { try { const v = localStorage.getItem('tura.chart'); return KINDS.some(([k]) => k === v) ? v : 'all'; } catch { return 'all'; } })();
+  const kept = () => { try { const v = localStorage.getItem('tura.chart'); return KINDS.some(([k]) => k === v) ? v : 'all'; } catch { return 'all'; } };
+  let show = kept();
   function drawPicker() {
     at.picker.textContent = '';
     KINDS.forEach(([k, name]) => {
       const b = el('button', k === show ? 'on' : '', name); b.type = 'button'; b.setAttribute('aria-pressed', k === show);
-      b.onclick = () => { if (k === show) return; show = k; try { localStorage.setItem('tura.chart', k); } catch { /* private window */ } drawPicker(); geo = drawChart(); at.picker.querySelector('.on').scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); };
+      b.onclick = () => { if (k === show) return; show = k; try { localStorage.setItem('tura.chart', k); } catch { /* private window */ } const h = hour(); drawPicker(); geo = drawChart(); hour(h); at.picker.querySelector('.on').scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); };
       at.picker.append(b);
     });
   }
@@ -267,7 +272,7 @@ window.WxDetail = (() => {
     try {
       const d = await Conditions.detail(spot.lat, spot.lng);
       if (mine !== seq) return true;
-      data = d; dayIdx = 0; others = null;
+      place = spot; show = kept(); data = d; dayIdx = 0; others = null;
       at.ele.textContent = `${r0(data.elevation)} m`;
       drawPicker(); geo = drawChart();
       drawChips(); drawTable(); drawWeek();
@@ -280,20 +285,63 @@ window.WxDetail = (() => {
       return false;
     }
   }
-  return { load };
+  // Where the chart is scrolled to, in hours; and drawing it again after the screen turned or the full screen closed.
+  const hour = (h) => (h == null ? (geo ? at.wrap.scrollLeft / geo.W : 0) : (at.wrap.scrollLeft = h * geo.W));
+  const redraw = () => { if (!data) return; const h = hour(); show = kept(); drawPicker(); geo = drawChart(); hour(h); };
+  if (at.max) at.max.onclick = () => { if (data) full.open(place, hour(), redraw); };
+  return { load, hour, redraw };
   }
 
-  const screen = view({ chart: $('wxdChart'), chips: $('wxdChips'), table: $('wxdTable'), week: $('wxdWeek'), dayTitle: $('wxdDayTitle'), ele: $('wxdEle'), wrap: document.querySelector('#wxDetail .chartWrap'), picker: $('wxdPicker'), legend: document.querySelector('#wxDetail .legend') },
+  const svgIcon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+  function maxBtn(b) { b.type = 'button'; b.title = 'Full screen'; b.setAttribute('aria-label', 'Full screen'); b.innerHTML = svgIcon('M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5'); return b; }
+  maxBtn($('wxdMax'));
+
+  // The chart alone on the whole screen, on its side on a phone. Android turns the screen by itself in full screen mode;
+  // where that isn't allowed (iPhone) the page is turned with CSS instead.
+  const full = (() => {
+    const box = el('section', 'chartFull'), bar = el('div', 'chartFullBar'), name = el('b'), wrap = el('div', 'chartWrap'), chart = el('div', 'chart'), legend = el('div', 'legend'), picker = el('div', 'chartPick'), x = el('button', 'chartMax');
+    name.translate = false; x.type = 'button'; x.title = 'Close'; x.setAttribute('aria-label', 'Close'); x.innerHTML = svgIcon('M6 6l12 12M18 6L6 18');
+    wrap.append(chart); bar.append(name, picker, x); box.append(bar, wrap, legend); box.hidden = true; document.body.append(box);
+    let done = null, busy = false; const touch = matchMedia('(pointer: coarse)');
+    const turned = () => box.classList.contains('turned');
+    const v = view({ chart, wrap, legend, picker, chips: el('div'), table: el('div'), week: el('ol'), dayTitle: el('b'), ele: el('i'), turned,
+      fit: (H) => Math.max(0.8, Math.min(1.8, (box.clientHeight - bar.offsetHeight - 40) / H)) }, () => {});
+    const settle = () => { if (box.hidden || busy) return; box.classList.toggle('turned', touch.matches && innerHeight > innerWidth); v.redraw(); };
+    async function open(spot, hour, after) {
+      done = after; busy = true; name.textContent = spot.name || ''; box.hidden = false; box.classList.remove('turned');
+      history.pushState({ chart: 1 }, '');
+      if (touch.matches) {
+        try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen0.lock('landscape'); await new Promise((r) => setTimeout(r, 350)); } catch { /* not allowed here: turned with CSS */ }
+        box.classList.toggle('turned', innerHeight > innerWidth);
+      }
+      await v.load(spot); busy = false; if (!box.hidden) { v.redraw(); v.hour(hour); }
+    }
+    function close(fromHistory) {
+      if (box.hidden) return; box.hidden = true;
+      try { screen0.unlock(); } catch { /* nothing locked */ }
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      if (!fromHistory) { skip = true; history.back(); }
+      if (done) done();
+    }
+    x.onclick = () => close(false);
+    window.addEventListener('resize', settle);
+    document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && !busy) close(false); }); // the phone's back button leaves full screen first
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !box.hidden) { e.stopPropagation(); close(false); } }, true);
+    return { open, close, shown: () => !box.hidden };
+  })();
+
+  const screen = view({ chart: $('wxdChart'), chips: $('wxdChips'), table: $('wxdTable'), week: $('wxdWeek'), dayTitle: $('wxdDayTitle'), ele: $('wxdEle'), wrap: document.querySelector('#wxDetail .chartWrap'), picker: $('wxdPicker'), max: $('wxdMax'), legend: document.querySelector('#wxDetail .legend') },
     () => $('wxDetail').querySelector('.screenBody').scrollTo({ top: 0, behavior: 'smooth' }));
 
   // The same forecast as a block inside another panel. load() is up to the caller, so nothing is fetched until it is needed.
   function inline(title) {
     const box = el('div', 'wxInline');
-    const at = { chips: el('div', 'dayChips'), chart: el('div', 'chart'), wrap: el('div', 'chartWrap'), dayTitle: el('h3', null, 'Hour by hour'), table: el('div', 'hourTable'), week: el('ol', 'week'), ele: el('span'), picker: el('div', 'chartPick'), legend: el('div', 'legend') };
+    const at = { chips: el('div', 'dayChips'), chart: el('div', 'chart'), wrap: el('div', 'chartWrap'), dayTitle: el('h3', null, 'Hour by hour'), table: el('div', 'hourTable'), week: el('ol', 'week'), ele: el('span'), picker: el('div', 'chartPick'), max: maxBtn(el('button', 'chartMax')), legend: el('div', 'legend') };
+    const bar = el('div', 'chartBar'); bar.append(at.picker, at.max);
     at.wrap.append(at.chart);
     const foot = el('p', 'muted small'); foot.append("Forecast from Open-Meteo for this spot's height (", at.ele, ').');
     const head = el('h3', 'wxiHead', title);
-    box.append(head, at.chips, at.picker, at.wrap, at.legend, at.dayTitle, at.table, el('h3', null, 'Next 7 days'), at.week, foot);
+    box.append(head, at.chips, bar, at.wrap, at.legend, at.dayTitle, at.table, el('h3', null, 'Next 7 days'), at.week, foot);
     const v = view(at, () => head.scrollIntoView({ block: 'start', behavior: 'smooth' }));
     return { box, load: v.load, wrap: at.wrap };
   }
@@ -315,7 +363,7 @@ window.WxDetail = (() => {
   }
   $('wxBack').onclick = () => close(false);
   // Android back button closes the screen.
-  window.addEventListener('popstate', () => close(true));
+  window.addEventListener('popstate', () => { if (skip) { skip = false; return; } if (full.shown()) full.close(true); else close(true); });
 
   return { open, inline };
 })();
