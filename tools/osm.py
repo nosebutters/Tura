@@ -1,7 +1,8 @@
 """Cuts the Romanian trails, ski slopes, lifts, peaks and huts out of an OpenStreetMap extract, into one small
 file for each square of the map (data/osm/<x>_<y>.json). The app draws them without asking a busy public server.
+Also writes every name that people may type in the search box into one file (data/names.json).
 
-usage: osm.py filtered.osm.pbf romania.poly out_dir
+usage: osm.py filtered.osm.pbf romania.poly out_dir names_file
 Data © OpenStreetMap contributors, ODbL."""
 import json, math, os, re, shutil, sys
 from collections import defaultdict
@@ -15,12 +16,53 @@ LIFT = {'cable_car', 'gondola', 'mixed_lift', 'chair_lift', 'drag_lift', 't-bar'
 HUT = {'alpine_hut', 'wilderness_hut'}
 
 
+SHORT = re.compile(r'^(refugiu|caban|adăpost|bivuac)', re.I)
+
+
+def county(t):
+    return t.get('boundary') == 'administrative' and t.get('admin_level') == '4' and t.get('name')
+
+
+def sort_of(t):
+    """Which list of names.json something belongs in, or None."""
+    name = t.get('name') or t.get('piste:name')
+    if not name:
+        return None
+    if t.get('natural') in ('peak', 'volcano'):
+        return 'peak'
+    if t.get('tourism') == 'alpine_hut' or t.get('tourism') in ('chalet', 'hotel', 'guest_house', 'hostel') and re.match(r'caban', name, re.I):
+        return 'hut'
+    if t.get('tourism') == 'wilderness_hut' or t.get('amenity') == 'shelter' and SHORT.match(name):
+        return 'shelter'
+    if t.get('aerialway') in LIFT:
+        return 'lift'
+    if t.get('piste:type') in PISTE:
+        return 'slope'
+    if t.get('natural') == 'saddle' or t.get('mountain_pass') == 'yes':
+        return 'pass'
+    if t.get('natural') in ('mountain_range', 'massif') or t.get('region:type') in ('mountain_area', 'mountain_range'):
+        return 'range'
+    if t.get('place') in ('village', 'hamlet', 'town', 'city'):
+        return 'town' if t['place'] in ('town', 'city') else 'village'
+    if t.get('natural') == 'cave_entrance':
+        return 'cave'
+    if t.get('waterway') == 'waterfall' or t.get('natural') == 'waterfall':
+        return 'fall'
+    if t.get('natural') == 'water' and t.get('water', 'lake') in ('lake', 'reservoir', 'pond', 'lagoon'):
+        return 'lake'
+    if t.get('natural') in ('gorge', 'valley', 'ridge', 'arete', 'cliff'):
+        return 'ridge' if t['natural'] in ('ridge', 'arete') else 'cliff' if t['natural'] == 'cliff' else 'valley'
+    return None
+
+
 class Relations(osmium.SimpleHandler):
     def __init__(self):
         super().__init__()
-        self.colour, self.marks = {}, defaultdict(list)
+        self.colour, self.marks, self.border = {}, defaultdict(list), set()
 
     def relation(self, r):
+        if county(r.tags):
+            self.border.update(m.ref for m in r.members if m.type == 'w' and m.role in ('outer', ''))
         if r.tags.get('route') not in ('hiking', 'foot'):
             return
         sym = r.tags.get('osmc:symbol', '').split(':')
@@ -62,6 +104,12 @@ class Shapes(osmium.SimpleHandler):
     def __init__(self, rel):
         super().__init__()
         self.rel, self.cells = rel, defaultdict(lambda: {'l': [], 'n': []})
+        self.names, self.mid, self.lines, self.counties = [], {}, {}, []
+
+    def named(self, o, lon, lat, k=None, name=None, more=0):
+        k = k or sort_of(o.tags)
+        if k:
+            self.names.append((k, ' '.join((name or o.tags.get('name') or o.tags.get('piste:name')).split())[:60], round(lat, 4), round(lon, 4), more))
 
     def place(self, o, lon, lat):
         name, hut = o.tags.get('name'), o.tags.get('tourism') in HUT
@@ -71,12 +119,20 @@ class Shapes(osmium.SimpleHandler):
         self.cells[(math.floor(lon / CW), math.floor(lat / CH))]['n'].append([name[:28], round(float(m[1])) if m else 0, int(hut), round(lon, 5), round(lat, 5)])
 
     def node(self, n):
+        self.named(n, n.location.lon, n.location.lat, more=height(n.tags))
         self.place(n, n.location.lon, n.location.lat)
 
     def way(self, w):
         p = [(n.location.lon, n.location.lat) for n in w.nodes if n.location.valid()]
         if len(p) < 2:
             return
+        box = (min(x for x, _ in p) + max(x for x, _ in p)) / 2, (min(y for _, y in p) + max(y for _, y in p)) / 2
+        self.mid[w.id] = box, p[len(p) // 2]
+        if w.id in self.rel.border:
+            self.lines[w.id] = simplify(p, 60)
+        k = sort_of(w.tags)
+        # A point on the line itself for slopes and lifts, the middle for lakes and houses.
+        self.named(w, *(p[len(p) // 2] if k in ('slope', 'lift', 'ridge', 'valley', 'cliff') else box), more=height(w.tags))
         if w.tags.get('tourism') in HUT:
             self.place(w, (min(x for x, _ in p) + max(x for x, _ in p)) / 2, (min(y for _, y in p) + max(y for _, y in p)) / 2)
         piste, marks = w.tags.get('piste:type'), None
@@ -99,6 +155,57 @@ class Shapes(osmium.SimpleHandler):
             self.cells[c]['l'].append([kind, key, ','.join(marks or []), name, flat])
 
 
+    def relation(self, r):
+        if county(r.tags):
+            self.counties.append((re.sub(r'^Județul ', '', r.tags['name']), [s for m in r.members if m.ref in self.lines and m.type == 'w' for s in zip(self.lines[m.ref], self.lines[m.ref][1:])]))
+        ways = [m.ref for m in r.members if m.type == 'w' and m.ref in self.mid]
+        if not ways:
+            return
+        if r.tags.get('route') in ('hiking', 'foot'):
+            t = r.tags
+            name = t.get('name') or ' – '.join(x for x in (t.get('from'), t.get('to')) if x)
+            if name:
+                self.named(r, *self.mid[ways[len(ways) // 2]][1], 'trail', name, r.id)
+        else:
+            self.named(r, *self.mid[ways[0]][0], more=height(r.tags))
+
+
+def height(t):
+    m = re.match(r'\s*(\d+(?:\.\d+)?)', t.get('ele', ''))
+    return round(float(m[1])) if m else 0
+
+
+def write_names(shapes, path):
+    """names.json: for each kind of place [name, lat, lng, number of the county, height or number of the trail]."""
+    lands = [(n, s, min(y for a in s for _, y in a), max(y for a in s for _, y in a), min(x for a in s for x, _ in a), max(x for a in s for x, _ in a)) for n, s in sorted(shapes.counties) if len(s) > 20]
+    lands = [c for c in lands if all(43 < v < 49 for v in c[2:4])]
+
+    def where(lat, lng):
+        for i, (_, segs, s, n, w, e) in enumerate(lands):
+            if s <= lat <= n and w <= lng <= e and sum((ay > lat) != (by > lat) and lng < (bx - ax) * (lat - ay) / (by - ay) + ax for (ax, ay), (bx, by) in segs) % 2:
+                return i
+        return None
+    out, kept = defaultdict(list), defaultdict(list)
+    for k, name, lat, lng, more in sorted(shapes.names, key=lambda x: (x[0], x[1], -x[4], x[2], x[3])):
+        # A slope or a trail often comes in several pieces with one name.
+        near = 0.05 if k in ('slope', 'lift', 'trail', 'lake', 'ridge', 'valley', 'range') else 0.006
+        if any(abs(lat - a) < near and abs(lng - b) < near for a, b in kept[(k, name.lower())]):
+            continue
+        i = where(lat, lng)
+        if i is None:
+            continue
+        kept[(k, name.lower())].append((lat, lng))
+        small = k in ('village', 'town')
+        out[k].append([name, round(lat, 3) if small else lat, round(lng, 3) if small else lng, i] + ([more] if more else []))
+    text = json.dumps({'credit': '© OpenStreetMap contributors, ODbL', 'c': [c[0] for c in lands], **out}, ensure_ascii=False, separators=(',', ':'))
+    print(f'{len(lands)} counties, names: {len(text.encode()) / 1e6:.2f} MB', {k: len(v) for k, v in out.items()})
+    for k in ('range', 'pass', 'lift', 'slope', 'trail', 'valley', 'ridge'):
+        print(k, ' | '.join(x[0] for x in out[k][:: max(1, len(out[k]) // 60)]))
+    if len(lands) < 40 or len(out['peak']) < 3000:
+        sys.exit('Names look wrong: not saving them')
+    open(path, 'w', encoding='utf-8').write(text)
+
+
 def border(path):
     ring, rings = [], []
     for line in open(path):
@@ -119,7 +226,7 @@ def inside(ring, x, y):
     return ok
 
 
-def main(src, poly, out):
+def main(src, poly, out, names):
     rel = Relations()
     rel.apply_file(src)
     shapes = Shapes(rel)
@@ -144,6 +251,7 @@ def main(src, poly, out):
     print(f'{len(whole)} squares, {len(full)} with something in them, {size / 1e6:.1f} MB,', sum(len(shapes.cells[tuple(map(int, k.split(",")))]["l"]) for k in full), 'lines')
     if len(full) < 100:
         sys.exit('Far too little: not saving this')
+    write_names(shapes, names)
 
 
 if __name__ == '__main__':
