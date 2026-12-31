@@ -1,9 +1,9 @@
 // Keeps the app itself available offline, and remembers map tiles you've looked at.
-const APP = 'tura-app-v100';
+const APP = 'tura-app-v101';
 const TILES = 'tura-tiles-v1';
 const DATA = 'tura-data-v1';
-const SHELL = ['./', 'index.html', 'style.css?v=100', 'search.js?v=100', 'app.js?v=100', 'conditions.js?v=100', 'config.js?v=100', 'icons.js?v=100', 'access.js?v=100', 'slope.js?v=100', 'wxdetail.js?v=100', 'smoothmap.js?v=100', 'route.js?v=100', 'alerts.js?v=100', 'more.js?v=100', 'view3d.js?v=100', 'relief.js?v=100', 'trails.js?v=100', 'relief-worker.js?v=100', 'ux.js?v=100', 'vendor/qrcode.js', 'resorts.js?v=100', 'terrain.js?v=100', 'reports.js?v=100', 'hike.js?v=100', 'models.js?v=100', 'skiday.js?v=100', 'i18n.js?v=100', 'card.js?v=100', 'bulletin.js?v=100', 'tour.js?v=100', 'sync.js?v=100', 'manifest.webmanifest',
-  'vendor/leaflet.js', 'vendor/leaflet.css', 'vendor/inter.css?v=100',
+const SHELL = ['./', 'index.html', 'style.css?v=101', 'search.js?v=101', 'app.js?v=101', 'conditions.js?v=101', 'config.js?v=101', 'icons.js?v=101', 'access.js?v=101', 'slope.js?v=101', 'wxdetail.js?v=101', 'smoothmap.js?v=101', 'route.js?v=101', 'alerts.js?v=101', 'more.js?v=101', 'view3d.js?v=101', 'relief.js?v=101', 'trails.js?v=101', 'relief-worker.js?v=101', 'ux.js?v=101', 'vendor/qrcode.js', 'resorts.js?v=101', 'terrain.js?v=101', 'reports.js?v=101', 'hike.js?v=101', 'models.js?v=101', 'skiday.js?v=101', 'i18n.js?v=101', 'card.js?v=101', 'bulletin.js?v=101', 'tour.js?v=101', 'sync.js?v=101', 'manifest.webmanifest',
+  'vendor/leaflet.js', 'vendor/leaflet.css', 'vendor/inter.css?v=101',
   'vendor/fonts/inter-latin-400-normal.woff2', 'vendor/fonts/inter-latin-500-normal.woff2', 'vendor/fonts/inter-latin-600-normal.woff2', 'vendor/fonts/inter-latin-700-normal.woff2', 'icons/icon-192.png?v=2', 'icons/icon-512.png?v=2', 'icons/favicon.svg?v=2'];
 const TILE_HOSTS = ['tile.opentopomap.org', 'tiles.opensnowmap.org', 'tile.waymarkedtrails.org', 'server.arcgisonline.com', 'elevation-tiles-prod', 'tiles.mapterhorn.com'];
 const MAX_TILES = 6000;
@@ -73,7 +73,7 @@ self.addEventListener('fetch', (e) => {
 
 // Background alerts (Android, installed app): avalanche level changes and fresh snow.
 self.window = self;
-try { importScripts('conditions.js?v=100', 'alerts.js?v=100'); } catch (e) { /* offline at install */ }
+try { importScripts('conditions.js?v=101', 'alerts.js?v=101'); } catch (e) { /* offline at install */ }
 self.addEventListener('periodicsync', (e) => {
   if (e.tag !== 'tura-alerts' || !self.TuraAlerts) return;
   e.waitUntil((async () => {

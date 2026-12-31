@@ -343,7 +343,7 @@ window.Conditions = (() => {
     const url = 'https://api.open-meteo.com/v1/forecast'
       + `?latitude=${lat.toFixed(4)}&longitude=${lng.toFixed(4)}`
       + '&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,snowfall,weather_code,'
-      + 'cloud_cover,wind_speed_10m,wind_gusts_10m,wind_direction_10m,freezing_level_height,visibility,is_day,wind_speed_850hPa,wind_speed_700hPa'
+      + 'cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,wind_speed_10m,wind_gusts_10m,wind_direction_10m,freezing_level_height,visibility,is_day,wind_speed_850hPa,wind_speed_700hPa'
       + '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,'
       + 'precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,sunrise,sunset'
       + '&forecast_days=7&timezone=auto';
@@ -352,6 +352,7 @@ window.Conditions = (() => {
     const hours = H.time.map((t, i) => ({
       time: t, temp: H.temperature_2m[i], feels: H.apparent_temperature[i], prob: H.precipitation_probability[i],
       precip: H.precipitation[i], snow: H.snowfall[i], code: H.weather_code[i], cloud: H.cloud_cover[i],
+      low: (H.cloud_cover_low || [])[i], midC: (H.cloud_cover_mid || [])[i], high: (H.cloud_cover_high || [])[i],
       wind: H.wind_speed_10m[i], gust: H.wind_gusts_10m[i], dir: H.wind_direction_10m[i],
       frz: H.freezing_level_height[i], vis: H.visibility[i], isDay: H.is_day[i], ridge: ridgeWind(H, i, j.elevation)
     }));

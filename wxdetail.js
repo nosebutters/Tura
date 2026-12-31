@@ -11,6 +11,7 @@ window.WxDetail = (() => {
   const NS = 'http://www.w3.org/2000/svg';
 
   let onClose = null, views = 0;
+  const KINDS = [['all', 'Overview'], ['wind', 'Wind'], ['cloud', 'Clouds'], ['snow', 'Rain and snow'], ['frz', 'Freezing level']];
 
   const dayName = (d, i) => (i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : DAY.format(new Date(d + 'T12:00')));
 
@@ -25,76 +26,149 @@ window.WxDetail = (() => {
   let data = null, dayIdx = 0;
   const gid = `tg${++views}`;
 
-  // One wide, scrollable chart for all 7 days: temperature line, rain/snow bars, gust dots.
+  // One wide, scrollable chart for all 7 days. The buttons above it pick what it shows; the days, icons and hours stay the same.
+  const W = 14, PAD = 34; // px per hour, room for the numbers on the left
+  const mid = (i) => PAD + i * W + W / 2;
+  const third = (h) => +h.time.slice(11, 13) % 3 === 0;
+  const max = (list, f) => Math.max(...list.map(f).filter((v) => v != null));
   function drawChart() {
-    const hrs = data.hours;
-    const W = 14, PAD = 28, H = 220, TOP = 62, BOT = 160; // px per hour
-    const width = PAD + hrs.length * W + 12;
-    const temps = hrs.map((h) => h.temp);
-    let tMin = Math.floor(Math.min(...temps) / 5) * 5, tMax = Math.ceil(Math.max(...temps) / 5) * 5;
-    if (tMax - tMin < 10) tMax = tMin + 10;
-    const y = (t) => BOT - (t - tMin) / (tMax - tMin) * (BOT - TOP);
-    const pMax = Math.max(4, ...hrs.map((h) => Math.max(h.precip, h.snow * 1.0)));
-    const svg = svgEl('svg', { width, height: H, viewBox: `0 0 ${width} ${H}` });
+    const hrs = data.hours, H = show === 'all' ? 278 : 232, width = PAD + hrs.length * W + 12, last = width - 12;
+    const svg = svgEl('svg', { width, height: H, viewBox: `0 0 ${width} ${H}` }), marks = []; // marks: the numbers on the left
+    const text = (x, y, t, o = {}) => { const e = svgEl('text', { x, y, 'font-size': 10, 'text-anchor': 'middle', fill: 'var(--ink)', ...o }); e.textContent = t; svg.append(e); return e; };
+    const halo = { 'font-weight': 600, stroke: 'var(--paper)', 'stroke-width': 3, 'paint-order': 'stroke', 'stroke-linejoin': 'round' };
+    const rule = (y, t, zero) => { svg.append(svgEl('line', { x1: PAD, x2: last, y1: y, y2: y, stroke: zero ? '#4fb6e8' : 'var(--line)', 'stroke-width': zero ? 1.5 : 1, 'stroke-dasharray': zero ? '4 3' : '' })); if (t != null) marks.push([y, t]); };
+    const path = (f, y) => hrs.map((h, i) => (f(h) == null ? '' : `${mid(i)},${y(f(h)).toFixed(1)}`)).filter(Boolean).join(' ');
+    const line = (f, y, color, o = {}) => svg.append(svgEl('polyline', { points: path(f, y), fill: 'none', stroke: color, 'stroke-width': 2.5, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', ...o }));
+    // Where a line changes colour: above and below one height on the chart.
+    const split = (at0, up, down) => {
+      const g = svgEl('linearGradient', { id: gid, x1: 0, y1: 0, x2: 0, y2: H, gradientUnits: 'userSpaceOnUse' }), z = Math.max(0, Math.min(1, at0 / H)), d = svgEl('defs', {});
+      g.append(svgEl('stop', { offset: z, 'stop-color': up }), svgEl('stop', { offset: z, 'stop-color': down })); d.append(g); svg.append(d); return `url(#${gid})`;
+    };
 
-    // day bands + labels
+    // Night a little darker, a line between the days; next to its name what falls that day and when the sun is up.
+    for (let i = 0, n; i < hrs.length; i = n) { n = i + 1; while (n < hrs.length && !hrs[n].isDay === !hrs[i].isDay) n++; if (!hrs[i].isDay) svg.append(svgEl('rect', { x: PAD + i * W, y: 18, width: (n - i) * W, height: H - 18, fill: 'var(--ground)', opacity: 0.6 })); }
+    data.days.forEach((d, di) => {
+      const i = hrs.findIndex((h) => h.time.startsWith(d.date)); if (i < 0) return;
+      const x = PAD + i * W; if (di) svg.append(svgEl('line', { x1: x, x2: x, y1: 0, y2: H, stroke: 'var(--line)', 'stroke-width': 1 }));
+      const n = text(x + 6, 13, dayName(d.date, di), { 'font-size': 12, 'font-weight': 700, 'text-anchor': 'start' });
+      const fell = d.snow >= 0.5 ? ['snow', `${r0(d.snow)} cm`] : d.precip >= 0.5 ? ['rain', `${r0(d.precip)} mm`] : null;
+      requestAnimationFrame(() => { // the name is first translated, then measured
+        const at = x + 6 + (n.getComputedTextLength() || 40) + 8;
+        let to = at;
+        if (fell) { svg.append(svgEl('rect', { x: at, y: 4, width: 9, height: 9, rx: 2, fill: `var(--${fell[0]})` })); to += 13 + text(at + 13, 13, fell[1], { 'font-size': 12, 'font-weight': 700, 'text-anchor': 'start' }).getComputedTextLength() + 10; }
+        text(to, 13, `☀ ${d.rise.slice(11)}–${d.set.slice(11)}`, { 'font-size': 11, 'text-anchor': 'start', fill: 'var(--ink2)' });
+      });
+    });
     hrs.forEach((h, i) => {
-      if (h.time.endsWith('T00:00')) {
-        const x = PAD + i * W;
-        const di = data.days.findIndex((d) => d.date === h.time.slice(0, 10));
-        svg.append(svgEl('rect', { x, y: 0, width: 24 * W, height: H, fill: di % 2 ? '#f6f8fa' : '#fff' }));
-        const t = svgEl('text', { x: x + 6, y: 14, 'font-size': 12, 'font-weight': 700, fill: '#0f2a44' });
-        t.textContent = dayName(h.time.slice(0, 10), di);
-        svg.append(t);
+      if (!third(h)) return;
+      const g = svgEl('g', { transform: `translate(${mid(i) - 9} 20)` }); g.innerHTML = Icons.weather(h.code, h.isDay).replace('<svg class="ic"', '<svg width="18" height="18"'); svg.append(g);
+      text(mid(i), 51, h.time.slice(11, 13), { 'font-size': 9, fill: 'var(--ink2)' });
+    });
+
+    // Three hours together in one bar with the amount on it. The scale has a floor, so a dusting never looks like a dump:
+    // a full bar is at least `full` cm (or mm) in three hours.
+    const bars = (base, tall, full) => {
+      const sums = [];
+      for (let i = hrs.findIndex(third); i < hrs.length; i += 3) { const p = hrs.slice(i, i + 3), f = p.map((h) => Conditions.fall(h.code, h.snow, h.precip)); sums.push([i, f.reduce((a, x) => a + (x && x.snow ? parseFloat(x.text) : 0), 0), f.reduce((a, x) => a + (x && !x.snow ? parseFloat(x.text) : 0), 0)]); }
+      const top = Math.max(full, max(sums, (x) => x[1] + x[2]));
+      sums.forEach(([i, snow, rain]) => {
+        let y = base;
+        [['snow', snow], ['rain', rain]].forEach(([k, v]) => { if (v < 0.1) return; const h = Math.max(1.5, v / top * tall); svg.append(svgEl('rect', { x: PAD + i * W + 2, y: y - h, width: 3 * W - 4, height: h, rx: Math.min(3, h / 2), fill: `var(--${k})` })); y -= h + 2; });
+        const all = snow + rain; if (all >= 0.3) text(PAD + (i + 1.5) * W, y - 2, all < 1 ? all.toFixed(1) : `${r0(all)}`, halo);
+      });
+      return top;
+    };
+    // Under the chart: one number for each three hours, right under the bars.
+    const block = (fn) => { for (let i = hrs.findIndex(third); i < hrs.length; i += 3) fn(PAD + (i + 1.5) * W, hrs.slice(i, i + 3)); };
+    const windRow = (y, f) => block((x, p) => { // the strongest of the three hours; the arrow points where it blows to
+      const h = p.reduce((a, b) => (f(b) > f(a) ? b : a)), v = f(h), strong = v >= 60;
+      const g = svgEl('g', { transform: `translate(${x - 10} ${y - 4}) rotate(${h.dir + 180}) scale(.52)` }); g.append(svgEl('path', { d: 'M0-9l5 9H1.5v9h-3V0H-5z', fill: strong ? '#e4572e' : 'var(--wind)' })); svg.append(g);
+      text(x - 3, y, `${r0(v)}`, { ...halo, 'text-anchor': 'start', 'font-weight': strong ? 700 : 500, fill: strong ? 'var(--hot)' : 'var(--ink)' });
+    });
+    const cell = (x, y, t, color, dark, bold) => { if (dark > 0) svg.append(svgEl('rect', { x: x - 1.5 * W + 2, y: y - 14, width: 3 * W - 4, height: 20, rx: 5, fill: color, opacity: dark.toFixed(2) })); text(x, y, t, { 'font-weight': bold ? 700 : 500 }); };
+    const every3 = (f, y, t) => hrs.forEach((h, i) => { if (third(h) && f(h) != null) text(mid(i), y(f(h)) - 7, t(f(h)), halo); });
+
+    const V = {
+      all() {
+        hrs.forEach((h, i) => svg.append(svgEl('rect', { x: PAD + i * W, y: 58, width: W, height: 6, 'shape-rendering': 'crispEdges', fill: 'var(--cloud)', opacity: (0.08 + h.cloud / 100 * 0.92).toFixed(2) })));
+        const lo = Math.floor(Math.min(...hrs.map((h) => h.temp))) - 1, hi = Math.max(lo + 8, Math.ceil(max(hrs, (h) => h.temp)) + 1), y = (t) => 142 - (t - lo) / (hi - lo) * 56;
+        for (let t = Math.ceil(lo / 5) * 5; t <= hi; t += 5) rule(y(t), `${t}°`, t === 0);
+        bars(208, 44, 5);
+        line((h) => h.temp, y, split(y(0), '#e4572e', '#2f80ed')); every3((h) => h.temp, y, (t) => `${r0(t) || 0}°`);
+        windRow(225, (h) => h.gust);
+        block((x, p) => { const v = Math.min(...p.map((h) => h.feels)); cell(x, 249, `${r0(v) || 0}°`, v <= 0 ? '#2f80ed' : '#e4572e', Math.min(0.45, 0.08 + Math.abs(v) / 50), v <= -15); });
+        block((x, p) => cell(x, 271, `${Math.round(p.reduce((a, h) => a + h.frz, 0) / p.length / 50) * 50}`, '', 0));
+        marks.push([61, 'Clouds'], [221, 'Gusts'], [245, 'Feels'], [267, '0° m']);
+        return [['lt', 'Temperature'], ['lr', 'Rain, mm'], ['ls', 'Snow, cm']];
+      },
+      wind() {
+        const high = hrs.some((h) => h.ridge != null), top = Math.max(40, Math.ceil(max(hrs.flatMap((h) => [h.gust, h.ridge]), (v) => v) / 20) * 20), y = (v) => 204 - v / top * 122;
+        for (let v = 0; v <= top; v += top > 100 ? 40 : 20) rule(y(v), v);
+        svg.append(svgEl('polygon', { points: `${mid(0)},204 ${path((h) => h.wind, y)} ${mid(hrs.length - 1)},204`, fill: 'var(--wind)', opacity: 0.16 }));
+        line((h) => h.wind, y, 'var(--wind)'); if (high) line((h) => h.ridge, y, 'var(--ridge)', { 'stroke-dasharray': '1 5' }); line((h) => h.gust, y, 'var(--gust)');
+        every3((h) => h.gust, y, (v) => `${r0(v)}`); windRow(225, (h) => h.wind); marks.push([221, 'Wind']);
+        return [['lw', 'Wind, km/h'], ['lg', 'Gusts'], ...(high ? [['lh', 'On ridges']] : [])];
+      },
+      cloud() {
+        const rows = [['Upper', 'high'], ['Middle', 'midC'], ['Lower', 'low']];
+        rows.forEach(([n, k], r) => { const y0 = 62 + r * 34; marks.push([y0 + 15, n]); hrs.forEach((h, i) => { const v = h[k]; if (v > 0) svg.append(svgEl('rect', { x: PAD + i * W, y: y0, width: W, height: 30, 'shape-rendering': 'crispEdges', fill: 'var(--cloud)', opacity: (v / 100).toFixed(2) })); }); svg.append(svgEl('line', { x1: PAD, x2: last, y1: y0 + 32, y2: y0 + 32, stroke: 'var(--line)' })); });
+        marks.push([178, 'All'], [206, 'km']);
+        hrs.forEach((h, i) => { if (!third(h)) return; text(mid(i), 182, `${r0(h.cloud)}%`, { 'font-weight': 600 });
+          const fog = h.vis < 1000; text(mid(i), 210, h.vis >= 10000 ? '10+' : h.vis >= 1000 ? r0(h.vis / 1000) : (h.vis / 1000).toFixed(1), { 'font-weight': fog ? 700 : 500, fill: fog ? 'var(--hot)' : 'var(--ink2)' }); });
+        return [['lc', 'Clouds: the darker, the thicker'], ['', 'km: how far you can see']];
+      },
+      snow() {
+        const top = bars(188, 108, 6); const step = top > 24 ? 10 : top > 11 ? 5 : 2; for (let v = 0; v <= top; v += step) rule(188 - v / top * 108, v);
+        marks.push([211, '%']);
+        block((x, p) => { const v = Math.max(...p.map((h) => h.prob || 0)); cell(x, 214, `${v}`, 'var(--rain)', v / 100 * 0.35, v >= 50); });
+        return [['ls', 'Snow, cm in 3 hours'], ['lr', 'Rain, mm in 3 hours'], ['', '%: chance']];
+      },
+      frz() {
+        const here = data.elevation, f = (h) => h.frz, lo = Math.floor(Math.min(here, ...hrs.map(f)) / 500) * 500, hi = Math.max(lo + 1500, Math.ceil(max(hrs, f) / 500) * 500), y = (v) => 210 - (v - lo) / (hi - lo) * 128, step = hi - lo > 2500 ? 1000 : 500;
+        for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) rule(y(v), v);
+        svg.append(svgEl('line', { x1: PAD, x2: last, y1: y(here), y2: y(here), stroke: 'var(--ink)', 'stroke-width': 1.5, 'stroke-dasharray': '6 4' }));
+        line(f, y, split(y(here), '#e4572e', '#2f80ed')); every3(f, y, (v) => `${Math.round(v / 50) * 50}`);
+        return [['lt', 'Height where it is 0°, in m'], ['lm', 'This spot']];
       }
-    });
-    // zero line + temp gridlines
-    for (let t = tMin; t <= tMax; t += 5) {
-      svg.append(svgEl('line', { x1: PAD, x2: width, y1: y(t), y2: y(t), stroke: t === 0 ? '#4fb6e8' : '#e3e9ef', 'stroke-width': t === 0 ? 1.5 : 1, 'stroke-dasharray': t === 0 ? '4 3' : '' }));
-      const lab = svgEl('text', { x: 2, y: y(t) + 4, 'font-size': 10, fill: '#4a5e73' });
-      lab.textContent = `${t}°`;
-      svg.append(lab);
-    }
-    // precipitation bars (bottom area)
-    hrs.forEach((h, i) => {
-      const amt = h.snow > 0 ? h.snow : h.precip; // cm for snow, mm for rain
-      if (amt < 0.05) return;
-      const bh = Math.min(1, amt / pMax) * 40;
-      svg.append(svgEl('rect', { x: PAD + i * W + 2, y: H - 18 - bh, width: W - 4, height: bh, rx: 2, fill: h.snow > 0 ? 'var(--snow)' : 'var(--rain)' }));
-    });
-    // gusts as dots when strong
-    hrs.forEach((h, i) => {
-      if (h.gust >= 40) svg.append(svgEl('circle', { cx: PAD + i * W + W / 2, cy: H - 8, r: Math.min(5, 2 + (h.gust - 40) / 15), fill: h.gust >= 60 ? '#e4572e' : '#14a3a3' }));
-    });
-    // temperature line, coloured below/above zero
-    const pts = hrs.map((h, i) => `${PAD + i * W + W / 2},${y(h.temp).toFixed(1)}`).join(' ');
-    const grad = svgEl('linearGradient', { id: gid, x1: 0, y1: 0, x2: 0, y2: H, gradientUnits: 'userSpaceOnUse' });
-    const z = Math.max(0, Math.min(1, y(0) / H));
-    grad.append(svgEl('stop', { offset: z, 'stop-color': '#e4572e' }), svgEl('stop', { offset: z, 'stop-color': '#2f80ed' }));
-    const defs = svgEl('defs', {}); defs.append(grad); svg.append(defs);
-    svg.append(svgEl('polyline', { points: pts, fill: 'none', stroke: `url(#${gid})`, 'stroke-width': 2.5, 'stroke-linejoin': 'round' }));
-    // weather icons + temps every 3 hours
-    hrs.forEach((h, i) => {
-      if (+h.time.slice(11, 13) % 3) return;
-      const x = PAD + i * W + W / 2;
-      const t = svgEl('text', { x, y: y(h.temp) - 6, 'font-size': 10, 'font-weight': 600, 'text-anchor': 'middle', fill: '#0f2a44' });
-      t.textContent = `${r0(h.temp)}°`;
-      svg.append(t);
-      const g = svgEl('g', { transform: `translate(${x - 9} ${22})` });
-      g.innerHTML = Icons.weather(h.code, h.isDay).replace('<svg class="ic"', '<svg width="18" height="18"');
-      svg.append(g);
-      const hl = svgEl('text', { x, y: 52, 'font-size': 9, 'text-anchor': 'middle', fill: '#9aaabb' });
-      hl.textContent = h.time.slice(11, 13);
-      if (h.time.slice(11, 13) !== '00') svg.append(hl);
-    });
-    // now marker
+    };
+    const legend = V[show]();
+    at.legend.textContent = '';
+    legend.forEach(([c, t]) => { const s = el('span'); if (c) s.append(el('i', c)); s.append(t); at.legend.append(s); });
     const nowIdx = hrs.findIndex((h) => new Date(h.time) > new Date()) - 1;
-    if (nowIdx >= 0) svg.append(svgEl('line', { x1: PAD + nowIdx * W + W / 2, x2: PAD + nowIdx * W + W / 2, y1: 20, y2: H, stroke: '#0f2a44', 'stroke-width': 1.5, 'stroke-dasharray': '2 2' }));
+    if (nowIdx >= 0) svg.append(svgEl('line', { x1: mid(nowIdx), x2: mid(nowIdx), y1: 56, y2: H, stroke: 'var(--ink)', 'stroke-width': 1.5, 'stroke-dasharray': '2 2' }));
 
-    const box = at.chart;
-    box.textContent = '';
-    box.append(svg);
+    // The numbers on the left stay in view while the chart scrolls under them.
+    const axis = el('div', 'chartAxis'); marks.forEach(([y, t]) => { const m = el('span', '', `${t}`); m.style.top = `${y}px`; axis.append(m); });
+    const tip = el('div', 'chartTip'), cur = svgEl('line', { y1: 56, y2: H, stroke: 'var(--ink)', 'stroke-width': 1, opacity: 0 }); tip.hidden = true; svg.append(cur);
+    const keep = at.wrap.scrollLeft; at.chart.textContent = ''; at.chart.append(axis, svg, tip); at.wrap.scrollLeft = keep;
+    // Everything about one hour: a tap, or the mouse over it.
+    const point = (e) => {
+      const i = Math.floor((e.clientX - svg.getBoundingClientRect().left - PAD) / W), h = hrs[i];
+      if (!h || (e.type === 'click' && !tip.hidden && tip.dataset.i === `${i}`)) { hide(); return; }
+      const f = Conditions.fall(h.code, h.snow, h.precip), row = (k, ...v) => { const d = el('div'); d.append(el('span', '', k), el('b', '', v.join(''))); tip.append(d); };
+      tip.textContent = ''; tip.dataset.i = i; tip.hidden = false; const when = el('strong'); when.append(el('span', '', dayName(h.time.slice(0, 10), data.days.findIndex((d) => h.time.startsWith(d.date)))), ` ${h.time.slice(11, 16)}`); tip.append(when);
+      row('Temperature', `${r0(h.temp) || 0}°`); row('Feels like', `${r0(h.feels) || 0}°`); row(f && f.snow ? 'Snow' : 'Rain', f ? f.text : '0', h.prob != null ? ` · ${h.prob}%` : '');
+      row('Wind', `${r0(h.wind)} km/h`); row('Wind gusts', `${r0(h.gust)} km/h`); if (h.ridge != null) row('Ridges', `${r0(h.ridge)} km/h`);
+      row('Clouds', `${r0(h.cloud)}%`); row('Freezing level', `${Math.round(h.frz / 50) * 50} m`);
+      const x = mid(i), left = at.wrap.scrollLeft, side = x + 14 + tip.offsetWidth > left + at.wrap.clientWidth - 20;
+      tip.style.left = `${side ? x - 10 - tip.offsetWidth : x + 10}px`; cur.setAttribute('x1', x); cur.setAttribute('x2', x); cur.setAttribute('opacity', 0.7);
+    };
+    const hide = () => { tip.hidden = true; cur.setAttribute('opacity', 0); };
+    svg.addEventListener('click', (e) => { if (!matchMedia('(hover: hover)').matches) point(e); });
+    svg.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') point(e); });
+    svg.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') hide(); });
     return { W, PAD };
+  }
+
+  // What the chart shows. The choice stays for the next place too.
+  let show = (() => { try { const v = localStorage.getItem('tura.chart'); return KINDS.some(([k]) => k === v) ? v : 'all'; } catch { return 'all'; } })();
+  function drawPicker() {
+    at.picker.textContent = '';
+    KINDS.forEach(([k, name]) => {
+      const b = el('button', k === show ? 'on' : '', name); b.type = 'button'; b.setAttribute('aria-pressed', k === show);
+      b.onclick = () => { if (k === show) return; show = k; try { localStorage.setItem('tura.chart', k); } catch { /* private window */ } drawPicker(); geo = drawChart(); at.picker.querySelector('.on').scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); };
+      at.picker.append(b);
+    });
   }
 
   function arrow(deg) {
@@ -148,7 +222,7 @@ window.WxDetail = (() => {
   function scrollChartTo(i) {
     const wrap = at.wrap;
     const first = data.hours.findIndex((h) => h.time.startsWith(data.days[i].date));
-    if (geo && first >= 0) wrap.scrollTo({ left: Math.max(0, geo.PAD + first * geo.W - 20), behavior: 'smooth' });
+    if (geo && first >= 0) wrap.scrollTo({ left: Math.max(0, first * geo.W - 6), behavior: 'smooth' });
   }
 
   function drawWeek() {
@@ -179,10 +253,10 @@ window.WxDetail = (() => {
       if (mine !== seq) return true;
       data = d; dayIdx = 0;
       at.ele.textContent = `${r0(data.elevation)} m`;
-      geo = drawChart();
+      drawPicker(); geo = drawChart();
       drawChips(); drawTable(); drawWeek();
       const nowIdx = Math.max(0, data.hours.findIndex((h) => new Date(h.time) > new Date()) - 2);
-      at.wrap.scrollLeft = geo.PAD + nowIdx * geo.W - 20;
+      at.wrap.scrollLeft = nowIdx * geo.W - 6;
       return true;
     } catch {
       if (mine === seq) at.chart.textContent = 'The detailed forecast needs an internet connection.';
@@ -192,18 +266,17 @@ window.WxDetail = (() => {
   return { load };
   }
 
-  const screen = view({ chart: $('wxdChart'), chips: $('wxdChips'), table: $('wxdTable'), week: $('wxdWeek'), dayTitle: $('wxdDayTitle'), ele: $('wxdEle'), wrap: document.querySelector('#wxDetail .chartWrap') },
+  const screen = view({ chart: $('wxdChart'), chips: $('wxdChips'), table: $('wxdTable'), week: $('wxdWeek'), dayTitle: $('wxdDayTitle'), ele: $('wxdEle'), wrap: document.querySelector('#wxDetail .chartWrap'), picker: $('wxdPicker'), legend: document.querySelector('#wxDetail .legend') },
     () => $('wxDetail').querySelector('.screenBody').scrollTo({ top: 0, behavior: 'smooth' }));
 
   // The same forecast as a block inside another panel. load() is up to the caller, so nothing is fetched until it is needed.
   function inline(title) {
     const box = el('div', 'wxInline');
-    const at = { chips: el('div', 'dayChips'), chart: el('div', 'chart'), wrap: el('div', 'chartWrap'), dayTitle: el('h3', null, 'Hour by hour'), table: el('div', 'hourTable'), week: el('ol', 'week'), ele: el('span') };
+    const at = { chips: el('div', 'dayChips'), chart: el('div', 'chart'), wrap: el('div', 'chartWrap'), dayTitle: el('h3', null, 'Hour by hour'), table: el('div', 'hourTable'), week: el('ol', 'week'), ele: el('span'), picker: el('div', 'chartPick'), legend: el('div', 'legend') };
     at.wrap.append(at.chart);
-    const legend = document.querySelector('#wxDetail .legend').cloneNode(true);
     const foot = el('p', 'muted small'); foot.append("Forecast from Open-Meteo for this spot's height (", at.ele, ').');
     const head = el('h3', 'wxiHead', title);
-    box.append(head, at.chips, at.wrap, legend, at.dayTitle, at.table, el('h3', null, 'Next 7 days'), at.week, foot);
+    box.append(head, at.chips, at.picker, at.wrap, at.legend, at.dayTitle, at.table, el('h3', null, 'Next 7 days'), at.week, foot);
     const v = view(at, () => head.scrollIntoView({ block: 'start', behavior: 'smooth' }));
     return { box, load: v.load, wrap: at.wrap };
   }
