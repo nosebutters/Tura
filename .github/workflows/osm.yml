@@ -20,7 +20,7 @@ jobs:
           # Two places offer the same extract; the second one is for when the first cannot be reached.
           { get ro.osm.pbf https://download.geofabrik.de/europe/romania-latest.osm.pbf && get ro.poly https://download.geofabrik.de/europe/romania.poly; } ||
           { get ro.osm.pbf https://download.openstreetmap.fr/extracts/europe/romania-latest.osm.pbf && get ro.poly https://download.openstreetmap.fr/polygons/europe/romania.poly; }
-          osmium tags-filter ro.osm.pbf r/route=hiking,foot w/piste:type=downhill,skitour,nordic w/aerialway n/natural=peak nw/tourism n/natural=saddle,volcano nwr/natural=mountain_range,massif,water,ridge,arete,valley,gorge,cave_entrance,waterfall,cliff nwr/region:type nw/mountain_pass=yes nw/amenity=shelter nw/waterway=waterfall n/place=village,hamlet,town,city r/admin_level=4 -o cut.osm.pbf
+          osmium tags-filter ro.osm.pbf r/route=hiking,foot w/piste:type=downhill,skitour,nordic w/aerialway n/natural=peak nw/tourism n/natural=saddle,volcano nwr/natural=water,ridge,arete,valley,gorge,cave_entrance,waterfall nw/mountain_pass=yes nw/amenity=shelter nw/waterway=waterfall n/place=village,hamlet,town,city r/admin_level=4 -o cut.osm.pbf
           ls -la
       - run: python3 tools/osm.py "$RUNNER_TEMP/cut.osm.pbf" "$RUNNER_TEMP/ro.poly" data/osm data/names.json
       - name: Save when something changed

@@ -4,7 +4,7 @@ Also writes every name that people may type in the search box into one file (dat
 
 usage: osm.py filtered.osm.pbf romania.poly out_dir names_file
 Data © OpenStreetMap contributors, ODbL."""
-import json, math, os, re, shutil, sys
+import json, math, os, re, shutil, sys, unicodedata
 from collections import defaultdict
 import osmium
 
@@ -16,11 +16,20 @@ LIFT = {'cable_car', 'gondola', 'mixed_lift', 'chair_lift', 'drag_lift', 't-bar'
 HUT = {'alpine_hut', 'wilderness_hut'}
 
 
+# Mountain groups, each at its highest peak: the map data has only a few of them.
+RANGES = '''Făgăraș: Moldoveanu 2544 | Bucegi: Omu 2505 | Retezat: Peleaga 2509 | Parâng: Parângu Mare 2519 | Rodnei: Pietrosul Rodnei 2303 | Călimani: Pietrosul 2100 |
+Ceahlău: Ocolașul Mare 1907 | Piatra Craiului: La Om 2238 | Iezer-Păpușa: Roșu 2469 | Leaota: Leaota 2133 | Cindrel: Cindrel 2244 | Șureanu: Pătru 2130 | Lotrului: Șteflești 2242 |
+Căpățânii: Nedeia 2130 | Latoriței: Bora 2055 | Vâlcan: Oslea 1946 | Godeanu: Gugu 2291 | Țarcu: Țarcu 2190 | Mehedinți: Stan 1466 | Baiului: Neamțu 1923 | Ciucaș: Ciucaș 1954 |
+Postăvaru: Postăvaru 1799 | Piatra Mare: Piatra Mare 1843 | Maramureșului: Farcău 1957 | Țibleș: Țibleș 1839 | Gutâi: Gutâi 1443 | Igniș: Igniș 1307 | Suhard: Omu 1932 | Bârgău: Heniu 1611 |
+Rarău: Rarău 1651 | Giumalău: Giumalău 1857 | Bistriței: Pietrosu 1791 | Stânișoarei: Bivolu 1530 | Hășmaș: Hășmașu 1792 | Gurghiu: Saca 1776 | Harghita: Harghita 1800 | Ciucului: Noșcolat 1553 |
+Tarcău: Grinduș 1664 | Nemira: Nemira 1649 | Vrancei: Goru 1785 | Penteleu: Penteleu 1772 | Siriu: Mălâia 1662 | Bihor: Cucurbăta 1849 | Vlădeasa: Vlădeasa 1836 |
+Trascău: Dâmbău 1369 | Metaliferi: Poienița 1437 | Codru-Moma: Pleșu 1112 | Zarand: Drocea 836 | Semenic: Gozna 1447 | Almăj: Svinecea 1224 | Poiana Ruscă: Padeș 1374 |
+Cozia: Ciuha Mare 1668 | Buila-Vânturarița: Vânturarița 1885 | Apuseni: Cucurbăta 1849 | Măcin: Țuțuiatu 467 | Cernei: Dobrii 1928 | Baraolt: Gurgău 1017 | Perșani: Măgura Codlei 1292'''
 SHORT = re.compile(r'^(refugiu|caban|adăpost|bivuac)', re.I)
 
 
 def county(t):
-    return t.get('boundary') == 'administrative' and t.get('admin_level') == '4' and t.get('name')
+    return t.get('boundary') == 'administrative' and t.get('admin_level') == '4' and t.get('ISO3166-2', '').startswith('RO-')
 
 
 def sort_of(t):
@@ -40,8 +49,6 @@ def sort_of(t):
         return 'slope'
     if t.get('natural') == 'saddle' or t.get('mountain_pass') == 'yes':
         return 'pass'
-    if t.get('natural') in ('mountain_range', 'massif') or t.get('region:type') in ('mountain_area', 'mountain_range'):
-        return 'range'
     if t.get('place') in ('village', 'hamlet', 'town', 'city'):
         return 'town' if t['place'] in ('town', 'city') else 'village'
     if t.get('natural') == 'cave_entrance':
@@ -50,8 +57,8 @@ def sort_of(t):
         return 'fall'
     if t.get('natural') == 'water' and t.get('water', 'lake') in ('lake', 'reservoir', 'pond', 'lagoon'):
         return 'lake'
-    if t.get('natural') in ('gorge', 'valley', 'ridge', 'arete', 'cliff'):
-        return 'ridge' if t['natural'] in ('ridge', 'arete') else 'cliff' if t['natural'] == 'cliff' else 'valley'
+    if t.get('natural') in ('gorge', 'valley', 'ridge', 'arete'):
+        return 'ridge' if t['natural'] in ('ridge', 'arete') else 'valley'
     return None
 
 
@@ -109,7 +116,7 @@ class Shapes(osmium.SimpleHandler):
     def named(self, o, lon, lat, k=None, name=None, more=0):
         k = k or sort_of(o.tags)
         if k:
-            self.names.append((k, ' '.join((name or o.tags.get('name') or o.tags.get('piste:name')).split())[:60], round(lat, 4), round(lon, 4), more))
+            self.names.append((k, ' '.join((name or o.tags.get('name') or o.tags.get('piste:name')).split())[:100], round(lat, 4), round(lon, 4), more))
 
     def place(self, o, lon, lat):
         name, hut = o.tags.get('name'), o.tags.get('tourism') in HUT
@@ -132,7 +139,7 @@ class Shapes(osmium.SimpleHandler):
             self.lines[w.id] = simplify(p, 60)
         k = sort_of(w.tags)
         # A point on the line itself for slopes and lifts, the middle for lakes and houses.
-        self.named(w, *(p[len(p) // 2] if k in ('slope', 'lift', 'ridge', 'valley', 'cliff') else box), more=height(w.tags))
+        self.named(w, *(p[len(p) // 2] if k in ('slope', 'lift', 'ridge', 'valley') else box), more=height(w.tags))
         if w.tags.get('tourism') in HUT:
             self.place(w, (min(x for x, _ in p) + max(x for x, _ in p)) / 2, (min(y for _, y in p) + max(y for _, y in p)) / 2)
         piste, marks = w.tags.get('piste:type'), None
@@ -156,7 +163,7 @@ class Shapes(osmium.SimpleHandler):
 
 
     def relation(self, r):
-        if county(r.tags):
+        if county(r.tags) and r.tags.get('name'):
             self.counties.append((re.sub(r'^Județul ', '', r.tags['name']), [s for m in r.members if m.ref in self.lines and m.type == 'w' for s in zip(self.lines[m.ref], self.lines[m.ref][1:])]))
         ways = [m.ref for m in r.members if m.type == 'w' and m.ref in self.mid]
         if not ways:
@@ -178,7 +185,6 @@ def height(t):
 def write_names(shapes, path):
     """names.json: for each kind of place [name, lat, lng, number of the county, height or number of the trail]."""
     lands = [(n, s, min(y for a in s for _, y in a), max(y for a in s for _, y in a), min(x for a in s for x, _ in a), max(x for a in s for x, _ in a)) for n, s in sorted(shapes.counties) if len(s) > 20]
-    lands = [c for c in lands if all(43 < v < 49 for v in c[2:4])]
 
     def where(lat, lng):
         for i, (_, segs, s, n, w, e) in enumerate(lands):
@@ -197,11 +203,19 @@ def write_names(shapes, path):
         kept[(k, name.lower())].append((lat, lng))
         small = k in ('village', 'town')
         out[k].append([name, round(lat, 3) if small else lat, round(lng, 3) if small else lng, i] + ([more] if more else []))
+    plain = lambda x: ''.join(c for c in unicodedata.normalize('NFD', x.lower()) if not unicodedata.combining(c))
+    for part in re.split(r' \|\s', RANGES):
+        name, (top, ele) = part.split(': ')[0], part.split(': ')[1].rsplit(' ', 1)
+        hit = min((p for p in out['peak'] if len(p) > 4 and plain(top)[:7] in plain(p[0]) and abs(p[4] - int(ele)) < 60), key=lambda p: abs(p[4] - int(ele)), default=None)
+        if hit:
+            out['range'].append([f'Munții {name}', *hit[1:]])
+        else:
+            print('No peak for', part)
     text = json.dumps({'credit': '© OpenStreetMap contributors, ODbL', 'c': [c[0] for c in lands], **out}, ensure_ascii=False, separators=(',', ':'))
     print(f'{len(lands)} counties, names: {len(text.encode()) / 1e6:.2f} MB', {k: len(v) for k, v in out.items()})
-    for k in ('range', 'pass', 'lift', 'slope', 'trail', 'valley', 'ridge'):
+    for k in ('range', 'pass', 'lift', 'slope'):
         print(k, ' | '.join(x[0] for x in out[k][:: max(1, len(out[k]) // 60)]))
-    if len(lands) < 40 or len(out['peak']) < 3000:
+    if len(lands) != 42 or len(out['peak']) < 3000:
         sys.exit('Names look wrong: not saving them')
     open(path, 'w', encoding='utf-8').write(text)
 
