@@ -103,9 +103,14 @@ window.WxDetail = (() => {
     const cell = (x, y, t, color, dark, bold) => { if (dark > 0) svg.append(svgEl('rect', { x: x - 1.5 * W + 2, y: y - 14, width: 3 * W - 4, height: 20, rx: 5, fill: color, opacity: dark.toFixed(2) })); text(x, y, t, { 'font-weight': bold ? 700 : 500 }); };
     const every3 = (f, y, t) => hrs.forEach((h, i) => { if (third(h) && f(h) != null) text(mid(i), y(f(h)) - 7, t(f(h)), halo); });
 
+    // Clouds are drawn as clouds: one for each three hours, bigger and darker the more of the sky it covers.
+    // The higher the level, the paler.
+    const every = (f, fn) => block((x, p) => { const v = p.reduce((a, h) => a + (f(h) || 0), 0) / p.length; if (v >= 5) fn(x, v, 0.4 + 0.6 * Math.sqrt(v / 100)); });
+    const clouds = (f, base, tall, wide, dark) => every(f, (x, v, k) => svg.append(svgEl('path', { d: 'M7 19h10.5a4 4 0 0 0 .4-8 5.5 5.5 0 0 0-10.6-1.2A4.6 4.6 0 0 0 7 19z', transform: `translate(${x} ${base}) scale(${(k * wide / 19.8).toFixed(3)} ${(k * tall / 13.4).toFixed(3)}) translate(-12.1 -19)`, fill: 'var(--cloud)', opacity: (dark * (0.35 + 0.65 * v / 100)).toFixed(2) })));
+
     const V = {
       all() {
-        hrs.forEach((h, i) => svg.append(svgEl('rect', { x: PAD + i * W, y: 58, width: W, height: 6, 'shape-rendering': 'crispEdges', fill: 'var(--cloud)', opacity: (0.08 + h.cloud / 100 * 0.92).toFixed(2) })));
+        clouds((h) => h.cloud, 68, 13, 28, 1);
         const lo = Math.floor(Math.min(...hrs.map((h) => h.temp))) - 1, hi = Math.max(lo + 8, Math.ceil(max(hrs, (h) => h.temp)) + 1), y = (t) => 142 - (t - lo) / (hi - lo) * 56;
         for (let t = Math.ceil(lo / 5) * 5; t <= hi; t += 5) rule(y(t), `${t}°`, t === 0);
         bars(208, 48);
@@ -126,11 +131,13 @@ window.WxDetail = (() => {
       },
       cloud() {
         const rows = [['Upper', 'high', '8 km +'], ['Middle', 'midC', '3–8 km'], ['Lower', 'low', '0–3 km']];
-        rows.forEach(([n, k, high], r) => { const y0 = 62 + r * 34; marks.push([y0 + 9, n], [y0 + 21, high]); hrs.forEach((h, i) => { const v = h[k]; if (v > 0) svg.append(svgEl('rect', { x: PAD + i * W, y: y0, width: W, height: 30, 'shape-rendering': 'crispEdges', fill: 'var(--cloud)', opacity: (v / 100).toFixed(2) })); }); svg.append(svgEl('line', { x1: PAD, x2: last, y1: y0 + 32, y2: y0 + 32, stroke: 'var(--line)' })); });
+        rows.forEach(([n, k, high], r) => { const y0 = 60 + r * 35; marks.push([y0 + 12, n], [y0 + 24, high]); clouds((h) => h[k], y0 + 30, 29, 3 * W - 1, [0.42, 0.7, 1][r]); });
         marks.push([178, 'All'], [206, 'Vis.']);
-        hrs.forEach((h, i) => { if (!third(h)) return; text(mid(i), 182, `${r0(h.cloud)}%`, { 'font-weight': 600 });
-          const fog = h.vis < 1000; text(mid(i), 210, h.vis >= 10000 ? '10+' : h.vis >= 1000 ? r0(h.vis / 1000) : (h.vis / 1000).toFixed(1), { 'font-weight': fog ? 700 : 500, fill: fog ? 'var(--hot)' : 'var(--ink2)' }); });
-        return [['lc', 'Clouds: the darker, the thicker'], ['', 'Vis.: how far you can see, in km']];
+        block((x, p) => { // right under the clouds: the average of the three hours, and the worst view
+          text(x, 182, `${r0(p.reduce((a, h) => a + h.cloud, 0) / p.length)}%`, { 'font-weight': 600 });
+          const seen = p.map((h) => h.vis).filter((v) => v != null); if (!seen.length) return; const vis = Math.min(...seen), fog = vis < 1000; text(x, 210, vis >= 10000 ? '10+' : vis >= 1000 ? r0(vis / 1000) : (vis / 1000).toFixed(1), { 'font-weight': fog ? 700 : 500, fill: fog ? 'var(--hot)' : 'var(--ink2)' });
+        });
+        return [['lc', 'Bigger cloud = more of the sky covered'], ['', 'Vis.: how far you can see, in km']];
       },
       snow() {
         const under = svgEl('g', {}); svg.append(under);
