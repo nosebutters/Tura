@@ -285,6 +285,7 @@ window.WxDetail = (() => {
       at.ele.textContent = `${r0(data.elevation)} m`;
       drawPicker(); geo = drawChart();
       drawChips(); drawTable(); drawWeek();
+      if (at.past) TuraRecent.draw(at.past, data.past, { lat: spot.lat, lng: spot.lng, alt: spot.alt ?? data.elevation });
       const nowIdx = Math.max(0, data.hours.findIndex((h) => new Date(h.time) > new Date()) - 2);
       at.wrap.scrollLeft = nowIdx * geo.W - 6;
       if (window.TuraModels) TuraModels.snow({ lat: spot.lat, lng: spot.lng, alt: spot.alt || data.elevation }).then((o) => { if (mine === seq) { others = o; geo = drawChart(); drawWeek(); } }).catch(() => {});
@@ -339,18 +340,18 @@ window.WxDetail = (() => {
     return { open, close, shown: () => !box.hidden };
   })();
 
-  const screen = view({ chart: $('wxdChart'), chips: $('wxdChips'), table: $('wxdTable'), week: $('wxdWeek'), dayTitle: $('wxdDayTitle'), ele: $('wxdEle'), wrap: document.querySelector('#wxDetail .chartWrap'), picker: $('wxdPicker'), max: $('wxdMax'), legend: document.querySelector('#wxDetail .legend') },
+  const screen = view({ chart: $('wxdChart'), chips: $('wxdChips'), table: $('wxdTable'), week: $('wxdWeek'), dayTitle: $('wxdDayTitle'), past: $('wxdPast'), ele: $('wxdEle'), wrap: document.querySelector('#wxDetail .chartWrap'), picker: $('wxdPicker'), max: $('wxdMax'), legend: document.querySelector('#wxDetail .legend') },
     () => $('wxDetail').querySelector('.screenBody').scrollTo({ top: 0, behavior: 'smooth' }));
 
   // The same forecast as a block inside another panel. load() is up to the caller, so nothing is fetched until it is needed.
   function inline(title) {
     const box = el('div', 'wxInline');
-    const at = { chips: el('div', 'dayChips'), chart: el('div', 'chart'), wrap: el('div', 'chartWrap'), dayTitle: el('h3', null, 'Hour by hour'), table: el('div', 'hourTable'), week: el('ol', 'week'), ele: el('span'), picker: el('div', 'chartPick'), max: maxBtn(el('button', 'chartMax')), legend: el('div', 'legend') };
+    const at = { chips: el('div', 'dayChips'), chart: el('div', 'chart'), wrap: el('div', 'chartWrap'), dayTitle: el('h3', null, 'Hour by hour'), past: el('div', 'recent'), table: el('div', 'hourTable'), week: el('ol', 'week'), ele: el('span'), picker: el('div', 'chartPick'), max: maxBtn(el('button', 'chartMax')), legend: el('div', 'legend') };
     const bar = el('div', 'chartBar'); bar.append(at.picker, at.max);
     at.wrap.append(at.chart);
     const foot = el('p', 'muted small'); foot.append("Forecast from Open-Meteo for this spot's height (", at.ele, ').');
     const head = el('h3', 'wxiHead', title);
-    box.append(head, at.chips, bar, at.wrap, at.legend, at.dayTitle, at.table, el('h3', null, 'Next 7 days'), at.week, foot);
+    box.append(head, at.chips, bar, at.wrap, at.legend, at.past, at.dayTitle, at.table, el('h3', null, 'Next 7 days'), at.week, foot);
     const v = view(at, () => head.scrollIntoView({ block: 'start', behavior: 'smooth' }));
     return { box, load: v.load, wrap: at.wrap };
   }

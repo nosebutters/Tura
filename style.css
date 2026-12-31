@@ -1020,3 +1020,12 @@ body.is3d .mapKey { bottom: calc(var(--bottom) + 12px + var(--look, 0px) + var(-
 .snowFc.inList { gap: 10px; } .snowFc.inList .sfc { min-width: 38px; } .snowFc.inList .sfi { margin-left: -3px; }
 #layerPanel { padding-top: 0; } #layerPanel .lpHead { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; margin: 0 -16px; padding: 8px 10px 4px 16px; background: var(--paper); border-radius: 18px 18px 0 0; }
 #layerPanel .lpHead .lbl { margin: 0; font-weight: 700; color: var(--ink); } #layerPanel .lpHead .panelX { position: static; float: none; margin: 0; }
+
+/* last 7 days: what fell and blew */
+.recent { margin: 4px 0 18px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 16px; font-variant-numeric: tabular-nums; } .recent .hikeH { margin: 0; }
+.rcSums { display: flex; gap: 22px; margin: 8px 0 12px; } .rcSums b { display: block; font-size: 18px; } .rcSums small { font-size: 12px; color: var(--ink2); } .rcSums .snow b { color: var(--snowT); } .rcSums .rain b { color: var(--rain); }
+.rcTbl { display: grid; column-gap: 4px; align-items: center; } .rcN { font-size: 11px; color: var(--ink2); padding-right: 6px; } .rcC { text-align: center; font-size: 13px; min-width: 0; white-space: nowrap; }
+.rcD { font-size: 12px; color: var(--ink2); } .rcD.now { color: var(--ink); font-weight: 700; }
+.rcB { display: flex; justify-content: center; align-items: flex-end; gap: 2px; height: 70px; border-bottom: 1px solid var(--line); } .rcB > span { flex: 1; max-width: 30px; } .rcB b { display: block; font-size: 12px; line-height: 1.3; } .rcB i { display: block; border-radius: 3px 3px 0 0; } .rcB .snow i { background: var(--snow); } .rcB .rain i { background: var(--rain); } .rcB .none { color: var(--ink2); padding-bottom: 3px; }
+.rcW { padding: 6px 0 2px; } .rcW b { display: block; font-weight: 500; line-height: 1.3; } .rcW svg { display: block; margin: 0 auto; width: 15px; height: 15px; fill: var(--wind); stroke: none; } .rcW.strong b { color: var(--hot); font-weight: 700; } .rcW.strong svg { fill: var(--hot); }
+.rcT { font-weight: 600; padding: 3px 0; } .rcNote { margin: 10px 0 0; font-size: 13px; } .rcNote + .rcNote { margin-top: 4px; }

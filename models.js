@@ -4,7 +4,7 @@
   const { el } = T;
   const MODELS = [['ecmwf_ifs025', 'ECMWF', 'European'], ['icon_seamless', 'ICON', 'German'], ['gfs_seamless', 'GFS', 'American'], ['meteofrance_seamless', 'ARPEGE', 'French']];
   const box = el('details', 'modBox'); box.id = 'modBox'; box.hidden = true;
-  document.getElementById('wxdDayTitle').before(box); box.open = true;
+  document.getElementById('wxdPast').before(box); box.open = true;
   box.addEventListener('click', (e) => e.stopPropagation());
   const cache = new Map();
   let cur = null, data = null;

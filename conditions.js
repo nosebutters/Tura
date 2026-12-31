@@ -367,7 +367,20 @@ window.Conditions = (() => {
     };
   }
 
-  // Full 7-day hourly forecast for the detailed weather screen.
+  // The snow depth measured at a weather station close to a place and about as high, from the last two Romanian bulletins.
+  async function measured(spot) {
+    const near = RO_STATIONS.map((k) => ({ k, km: km([spot.lat, spot.lng], [k[1], k[2]]) })).filter((x) => x.km < 25 && (spot.alt == null || Math.abs(spot.alt - x.k[3]) < 600)).sort((x, y) => x.km - y.km);
+    if (!near.length) return null;
+    const j = await getJson(ANM, 30); if (!j) return null;
+    const list = [...j.bulletins].sort((x, y) => Date.parse(y.issued) - Date.parse(x.issued)).filter((b) => Date.now() - Date.parse(b.issued) < 7 * 86400e3);
+    for (const { k } of near) {
+      const [now, before] = list.map((b) => { const s = b.stations.find((x) => bare(x.name) === bare(k[0])); return s && { at: b.issued, cm: s.cm }; }).filter(Boolean);
+      if (now) return { name: k[0], now, before };
+    }
+    return null;
+  }
+
+  // Full 7-day hourly forecast for the detailed weather screen, with the seven days before it.
   async function detail(lat, lng) {
     const url = 'https://api.open-meteo.com/v1/forecast'
       + `?latitude=${lat.toFixed(4)}&longitude=${lng.toFixed(4)}`
@@ -375,23 +388,24 @@ window.Conditions = (() => {
       + 'cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,wind_speed_10m,wind_gusts_10m,wind_direction_10m,freezing_level_height,visibility,is_day,wind_speed_850hPa,wind_speed_700hPa'
       + '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,'
       + 'precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,sunrise,sunset'
-      + '&forecast_days=7&timezone=auto';
+      + '&current=temperature_2m&past_days=7&forecast_days=7&timezone=auto';
     const j = await json(url);
-    const H = j.hourly;
-    const hours = H.time.map((t, i) => ({
+    const H = j.hourly, now = j.current ? j.current.time : null, today = now ? now.slice(0, 10) : H.time[0].slice(0, 10);
+    const all = H.time.map((t, i) => ({
       time: t, temp: H.temperature_2m[i], feels: H.apparent_temperature[i], prob: H.precipitation_probability[i],
       precip: H.precipitation[i], snow: H.snowfall[i], code: H.weather_code[i], cloud: H.cloud_cover[i],
       low: (H.cloud_cover_low || [])[i], midC: (H.cloud_cover_mid || [])[i], high: (H.cloud_cover_high || [])[i],
       wind: H.wind_speed_10m[i], gust: H.wind_gusts_10m[i], dir: H.wind_direction_10m[i],
       frz: H.freezing_level_height[i], vis: H.visibility[i], isDay: H.is_day[i], ridge: ridgeWind(H, i, j.elevation)
     }));
+    const hours = all.filter((h) => h.time >= today), past = now ? all.filter((h) => h.time <= now) : [];
     const D = j.daily;
     const days = D.time.map((d, i) => ({
       date: d, code: D.weather_code[i], word: wxWord(D.weather_code[i]), max: D.temperature_2m_max[i], min: D.temperature_2m_min[i],
       precip: D.precipitation_sum[i], snow: D.snowfall_sum[i], prob: D.precipitation_probability_max[i],
       wind: D.wind_speed_10m_max[i], gust: D.wind_gusts_10m_max[i], rise: D.sunrise[i], set: D.sunset[i]
-    }));
-    return { hours, days, elevation: j.elevation, now: j.current_weather ? j.current_weather.time : null };
+    })).filter((d) => d.date >= today);
+    return { hours, days, past, elevation: j.elevation };
   }
 
   // When to turn back: two hours before dark, or sooner when the forecast turns bad first.
@@ -425,5 +439,5 @@ window.Conditions = (() => {
     return (water || 0) >= 0.15 ? { snow: false, text: `${water.toFixed(1)} mm` } : null;
   }
 
-  return { json, fall, coldSnow, weather: memo(weather), weatherFor, ahead, regionAt, avalanche, levelOn, turnBack, detail: memo(detail), wxWord, LEVEL_NAMES };
+  return { json, fall, coldSnow, weather: memo(weather), weatherFor, ahead, regionAt, avalanche, levelOn, turnBack, measured, detail: memo(detail), wxWord, LEVEL_NAMES };
 })();
