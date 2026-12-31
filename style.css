@@ -272,22 +272,22 @@ textarea::placeholder { color: var(--ink2); }
 .legend .lt { background: linear-gradient(90deg, #e4572e 50%, #2f80ed 50%); } .legend .lg { background: var(--gust); } .legend .lm { background: repeating-linear-gradient(90deg, var(--ink) 0 4px, transparent 4px 6px); height: 2px; }
 .legend .lo { background: var(--snow); opacity: .3; height: 8px; vertical-align: 0; } .legend .lr, .legend .ls, .legend .lc, .legend .lw { height: 8px; vertical-align: 0; } .legend .lr { background: var(--rain); } .legend .ls { background: var(--snow); } .legend .lc { background: var(--cloud); } .legend .lw { background: var(--wind); }
 .legend .lh { background: repeating-linear-gradient(90deg, var(--ridge) 0 3px, transparent 3px 5px); }
-.hourTable { font-size: 13px; font-variant-numeric: tabular-nums; overflow-x: auto; }
-.hrow { display: grid; grid-template-columns: 40px 26px 64px 78px 64px 44px 58px 50px; gap: 6px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); min-width: 470px; }
-.hhead { border-top: 0; font-size: 11px; color: var(--ink2); font-weight: 500; }
-.hrow .tm { font-weight: 600; }
-.hrow .wi { width: 24px; height: 24px; }
-.hrow small { color: var(--ink2); font-size: 11px; }
+/* hour by hour and the next days: a second number (chance, gusts, feels like) stands under the first, so everything fits a phone */
+.hourTable { font-size: 13px; font-variant-numeric: tabular-nums; }
+.hrow { display: grid; grid-template-columns: 20px 24px 1fr 1.5fr 1.3fr 1.1fr 1.2fr .9fr; gap: 4px; align-items: center; min-height: 40px; padding: 4px 0; border-top: 1px solid var(--line); }
+.hourTable.high .hrow { grid-template-columns: 20px 24px 1fr 1.5fr 1.3fr 1fr 1.1fr 1.2fr .9fr; } .rdg.strong { font-weight: 700; color: #D64545; }
+.hrow > span { text-align: center; white-space: nowrap; line-height: 1.25; min-width: 0; } .hrow .tm { font-weight: 600; text-align: left; } .hrow .wi { width: 24px; height: 24px; }
+.hhead { border-top: 0; font-size: 11px; color: var(--ink2); font-weight: 500; } .hhead > span { white-space: normal; } .hhead > span:first-child { white-space: nowrap; text-align: left; }
+.hrow small, .week li small { display: block; color: var(--ink2); font-size: 11px; font-weight: 500; }
 .cold { color: #2f80ed; } .warm { color: #e4572e; }
 .sn { color: var(--snowT); font-weight: 600; } .rn { color: var(--rain); font-weight: 600; }
-.wd { display: inline-flex; align-items: center; gap: 2px; }
+.hrow .wd, .week .wd { display: inline-flex; align-items: center; justify-content: center; gap: 3px; } .wd .wn { text-align: right; }
 .wd .arr { width: 16px; height: 16px; }
 .gust { color: #e4572e !important; font-weight: 700; }
 .week { list-style: none; margin: 0; padding: 0; }
-.week li { display: grid; grid-template-columns: 30px 1fr 70px 52px 70px; gap: 8px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; font-variant-numeric: tabular-nums; cursor: pointer; }
-.week .wi { width: 28px; height: 28px; }
-.week b { display: block; } .week li > div small { color: var(--ink2); font-size: 12px; }
-.week .tp { text-align: right; font-weight: 600; }
+.week li { display: grid; grid-template-columns: 30px minmax(0, 1fr) 68px 46px 72px; gap: 8px; align-items: center; min-height: 60px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; font-variant-numeric: tabular-nums; cursor: pointer; }
+.week .wi { width: 28px; height: 28px; } .week b { display: block; } .week li > div { min-width: 0; } .week li > div small { font-size: 12px; line-height: 1.25; }
+.week li > span { white-space: nowrap; line-height: 1.25; } .week .tp { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; justify-items: end; align-items: center; font-weight: 600; } .week li .tp small { font-size: 14px; }
 
 /* layers panel */
 #layerPanel {
@@ -309,9 +309,6 @@ textarea::placeholder { color: var(--ink2); }
 .shade { mix-blend-mode: multiply; }
 .chart > svg { width: auto; height: auto; fill: none; stroke: none; overflow: visible; }
 .chart svg svg { width: 18px; height: 18px; }
-.hrow { grid-template-columns: 38px 22px 58px 68px 58px 38px 50px 44px; gap: 4px; min-width: 0; }
-.hrow .wi { width: 22px; height: 22px; }
-.week li { grid-template-columns: 30px 1fr 68px 58px 66px; }
 
 .baseBtn.mapy i { background: linear-gradient(135deg, #d9ecc4 0 35%, #fbf6ea 35% 65%, #f2b8a0 65%); }
 .mapyLogo img { height: 30px; display: block; }
@@ -729,14 +726,6 @@ body.hike #modeBtn { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.o
 .sendBox .listActs { margin-top: 10px; }
 
 /* v48: aligned numbers in the detailed weather screen */
-.hrow > span, .week li > span { white-space: nowrap; }
-.hrow .tp { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; text-align: right; }
-.hrow .tp small { align-self: center; }
-.week .tp { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; justify-items: end; }
-.week .tp small { color: var(--ink2); font-size: 14px; font-weight: 500; }
-.week li { grid-template-columns: 30px minmax(0, 1fr) 62px 54px 76px; }
-.week li > div { min-width: 0; } .week li > div small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hrow { grid-template-columns: 40px 24px 66px 84px 62px 40px 50px 40px; gap: 4px; min-width: 446px; }
 #accountBox .chip.main:disabled { opacity: .6; }
 .syncHint { margin: 8px 0 0; color: var(--ink); font-weight: 600; }
 /* list section heads: title on one line, buttons wrap underneath when the panel is narrow */
@@ -899,7 +888,6 @@ body.dark .switch { background-color: #3a4f66; } body.dark .switch:checked { bac
 .bSnow { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; margin: 4px 0 6px; } .bRow .bSnow b { font-size: 16px; font-weight: 700; } .bSnow small { display: block; font-size: 12px; color: var(--ink2); }
 .favBtn { flex: none; width: 40px; height: 44px; margin: 0 -10px 0 -4px; border: 0; background: none; padding: 9px; cursor: pointer; } .favBtn svg { width: 22px; height: 22px; display: block; fill: none; stroke: var(--ink2); stroke-width: 1.8; stroke-linejoin: round; opacity: .6; }
 .favBtn:hover svg { opacity: 1; } .favBtn.on svg { fill: #FFB020; stroke: #E09400; opacity: 1; }
-.hourTable.high .hrow { grid-template-columns: 40px 24px 66px 84px 62px 40px 40px 50px 40px; min-width: 490px; } .rdg.strong { font-weight: 700; color: #D64545; }
 /* slim scrollbars that stay inside the rounded corners (the Windows one made them square) */
 @media (hover: hover) and (pointer: fine) {
   ::-webkit-scrollbar { width: 12px; height: 12px; background: transparent; }

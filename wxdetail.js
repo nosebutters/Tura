@@ -205,6 +205,13 @@ window.WxDetail = (() => {
     return `<svg class="ic" viewBox="0 0 24 24"><g transform="rotate(${deg + 180} 12 12)"><path d="M12 3l5 9h-3.5v9h-3v-9H7z" fill="#14a3a3"/></g></svg>`;
   }
 
+  // The wind with its gusts underneath, so the numbers never run into the next column.
+  function windCell(icon, speed, gust) {
+    const c = el('span', 'wd'), n = el('span', 'wn', `${r0(speed)}`);
+    if (gust >= 40) n.append(el('small', gust >= 60 ? 'gust' : '', `${r0(gust)}`));
+    c.append(ico(icon, 'arr'), n); return c;
+  }
+
   function drawTable() {
     const d = data.days[dayIdx];
     at.dayTitle.textContent = `Hour by hour · ${DATE.format(new Date(d.date + 'T12:00'))}`;
@@ -213,7 +220,7 @@ window.WxDetail = (() => {
     // High up, the wind on open ridges gets its own column.
     const high = data.hours.some((h) => h.ridge != null); box.classList.toggle('high', high);
     const head = el('div', 'hrow hhead');
-    ['', '', 'Temp', 'Rain/snow', 'Wind km/h', ...(high ? ['Ridges'] : []), 'Clouds', '0° lvl m', 'Vis. km'].forEach((t) => head.append(el('span', null, t)));
+    ['Hour', '', 'Temp', 'Rain/snow', 'Wind km/h', ...(high ? ['Ridges'] : []), 'Clouds', '0° lvl m', 'Vis. km'].forEach((t) => head.append(el('span', null, t)));
     box.append(head);
     data.hours.filter((h) => h.time.startsWith(d.date)).forEach((h) => {
       const row = el('div', 'hrow');
@@ -221,14 +228,12 @@ window.WxDetail = (() => {
       const prEl = el('span', f ? (f.snow ? 'sn' : 'rn') : 'muted', pr);
       if (h.prob != null && h.prob >= 20) {
         if (pr === '–') prEl.textContent = '';
-        prEl.append(el('small', null, ` ${h.prob}%`));
+        prEl.append(el('small', null, `${h.prob}%`));
       }
-      const wind = el('span', 'wd');
-      wind.append(ico(arrow(h.dir), 'arr'), `${r0(h.wind)}`);
-      if (h.gust >= 40) wind.append(el('small', h.gust >= 60 ? 'gust' : '', ` ${r0(h.gust)}`));
+      const wind = windCell(arrow(h.dir), h.wind, h.gust);
       const temp = el('span', 'tp');
       temp.append(el('b', h.temp <= 0 ? 'cold' : 'warm', `${r0(h.temp)}°`), el('small', null, `${r0(h.feels)}°`));
-      row.append(el('span', 'tm', h.time.slice(11, 16)), ico(Icons.weather(h.code, h.isDay), 'wi'), temp, prEl, wind, ...(high ? [el('span', h.ridge >= 50 ? 'rdg strong' : 'rdg', h.ridge != null ? `${r0(h.ridge)}` : '–')] : []),
+      row.append(el('span', 'tm', h.time.slice(11, 13)), ico(Icons.weather(h.code, h.isDay), 'wi'), temp, prEl, wind, ...(high ? [el('span', h.ridge >= 50 ? 'rdg strong' : 'rdg', h.ridge != null ? `${r0(h.ridge)}` : '–')] : []),
         el('span', null, `${r0(h.cloud)}%`), el('span', null, `${Math.round(h.frz / 50) * 50}`),
         el('span', null, h.vis >= 10000 ? '10+' : h.vis >= 1000 ? `${(h.vis / 1000).toFixed(0)}` : `${(h.vis / 1000).toFixed(1)}`));
       box.append(row);
@@ -260,12 +265,10 @@ window.WxDetail = (() => {
     data.days.forEach((d, i) => {
       const li = el('li');
       const left = el('div');
-      left.append(el('b', null, dayName(d.date, i)), el('small', null, `${d.word} · ☀ ${d.rise.slice(11)}–${d.set.slice(11)}`));
+      left.append(el('b', null, dayName(d.date, i)), el('small', null, d.word));
       const fell = fallen(d), precip = fell ? el('span', fell[0] === 'snow' ? 'sn' : 'rn', fell[1]) : el('span', 'muted', d.prob >= 20 ? '' : '–');
-      if (d.prob != null && d.prob >= 20) precip.append(el('small', null, ` ${d.prob}%`));
-      const wind = el('span', 'wd');
-      wind.append(ico(Icons.wind(), 'arr'), `${r0(d.wind)}`);
-      if (d.gust >= 40) wind.append(el('small', d.gust >= 60 ? 'gust' : '', ` ${r0(d.gust)}`));
+      if (d.prob != null && d.prob >= 20) precip.append(el('small', null, `${d.prob}%`));
+      const wind = windCell(Icons.wind(), d.wind, d.gust);
       li.append(ico(Icons.weather(d.code, 1), 'wi'), left, precip, wind, (() => { const t = el('span', 'tp'); t.append(el('b', null, `${r0(d.max)}°`), el('small', null, `${r0(d.min)}°`)); return t; })());
       li.onclick = () => { dayIdx = i; drawChips(); drawTable(); scrollChartTo(i); toTop(); };
       ol.append(li);
