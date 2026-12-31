@@ -874,7 +874,7 @@
     // Bias to the map when zoomed in, otherwise to Romania.
     const c = map.getZoom() >= 9 ? map.getCenter() : { lat: 45.8, lng: 24.9 }, ski = kinds.has('ski');
     // The same place twice: once saved and once found, or a resort that the map data also draws as a ski area.
-    const twice = (list) => list.filter((x, i) => !list.slice(0, i).some((y) => (y.saved || x.area) && norm(x.name) === norm(y.name) && Math.hypot((x.lat - y.lat) * 111, (x.lng - y.lng) * 78) < 3));
+    const twice = (list) => list.filter((x, i) => !list.slice(0, i).some((y) => (y.saved || x.area || x.kind === y.kind) && norm(x.name) === norm(y.name) && Math.hypot((x.lat - y.lat) * 111, (x.lng - y.lng) * 78) < 3));
     // The resorts come from the app itself, so they show at once and also without signal.
     const resorts = await TuraResorts.find(asked, c).catch(() => []);
     if (seq !== typeSeq) return;
@@ -905,9 +905,11 @@
         if (GOOD.includes(k)) score += 10; else if (/^(highway|railway|waterway|landuse|building|boundary)$/.test(p.osm_key)) score -= 10; // streets, stops and streams last
         if (want.includes(k)) score += 15;
         score += words.filter((w) => hay.includes(w)).length * 8;
-        return { score, lat, lng, area: k === 'winter_sports', name: p.name || q, sub: [PLACE[k] || '', p.ele ? p.ele + ' m' : '', p.city || p.county || p.state, p.country].filter(Boolean).join(' · ') };
-      }).sort((x, y) => y.score - x.score).slice(0, 7);
-      show(found, 'No places found, press Enter to search wider');
+        return { score, lat, lng, kind: PLACE[k] || k, area: k === 'winter_sports', plain: !PLACE[k], away: !(lat > 34 && lat < 72 && lng > -12 && lng < 42), name: p.name || q, sub: [PLACE[k] || '', p.ele ? p.ele + ' m' : '', p.city || p.county || p.state, p.country].filter(Boolean).join(' · ') };
+      }).sort((x, y) => y.score - x.score);
+      // Streets, shops and places on other continents only fill the list when there is little else.
+      const close = found.filter((x) => !x.away && !x.plain), some = found.filter((x) => !x.away), known = mine.length + resorts.length;
+      show((close.length + known > 2 ? close : some.length + known ? some : found).slice(0, 7), 'No places found, press Enter to search wider');
     } catch {
       if (seq === typeSeq) show([], 'Search needs an internet connection');
     }
