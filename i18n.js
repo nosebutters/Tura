@@ -63,7 +63,7 @@
     'European': 'Europa', 'German': 'Germania', 'American': 'SUA', 'French': 'Franța',
     'Top number: rain or snow in mm. Small number: gusts in km/h.': 'Numărul de sus: ploaie sau ninsoare în mm. Numărul mic: rafale în km/h.', 'Top number: new snow in cm. Small number: gusts in km/h.': 'Numărul de sus: zăpadă nouă în cm. Numărul mic: rafale în km/h.',
     'Rain/snow': 'Ploaie/zăp.', 'Wind km/h': 'Vânt km/h', '0° lvl m': '0° la m', 'Vis. km': 'Viz. km', 'Temp': 'Temp', 'Overview': 'General', "Forecast from Open-Meteo for this spot's height (": 'Prognoză Open-Meteo pentru înălțimea locului (', 'Feels': 'Simți', 'Rain and snow': 'Ploaie și zăpadă', 'Wind, km/h': 'Vânt, km/h', 'On ridges': 'Pe creste', 'Upper': 'Sus', 'Middle': 'Mijloc', 'Lower': 'Jos', 'All': 'Total', 'Clouds': 'Nori', 'Wind': 'Vânt', 'Gusts': 'Rafale',
-    'Clouds: the darker, the thicker': 'Nori: mai închis = mai mulți', 'km: how far you can see': 'km: cât de departe se vede', 'Snow in 3 hours': 'Zăpadă în 3 ore', 'Rain in 3 hours': 'Ploaie în 3 ore', '%: chance': '%: șanse',
+    'Clouds: the darker, the thicker': 'Nori: mai închis = mai mulți', 'km: how far you can see': 'km: cât de departe se vede', 'Snow in 3 hours': 'Zăpadă în 3 ore', 'Already fallen': 'Căzută deja', 'Rain in 3 hours': 'Ploaie în 3 ore', '%: chance': '%: șanse',
     'Height where it is 0°, in m': 'Înălțimea la care sunt 0°, în m', 'This spot': 'Locul acesta',
     'The models agree fairly well, so this forecast is quite reliable.': 'Modelele sunt destul de apropiate, deci prognoza e de încredere.',
     // avalanche

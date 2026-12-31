@@ -16,7 +16,7 @@
     const ele = spot.alt ? `&elevation=${Math.round(spot.alt)}` : '';
     const u = `https://api.open-meteo.com/v1/forecast?latitude=${spot.lat.toFixed(4)}&longitude=${spot.lng.toFixed(4)}${ele}`
       + '&daily=snowfall_sum,precipitation_sum,temperature_2m_max,temperature_2m_min,wind_gusts_10m_max'
-      + `&models=${MODELS.map((m) => m[0]).join(',')}&forecast_days=4&timezone=auto`;
+      + `&models=${MODELS.map((m) => m[0]).join(',')}&forecast_days=7&timezone=auto`;
     const j = await Conditions.json(u);
     if (!j.daily) throw new Error('no models');
     const d = { days: j.daily.time, rows: MODELS.map(([id, name, from]) => {
@@ -33,17 +33,19 @@
     return d;
   }
 
+  const SHOWN = 5; // days in the table: more don't fit on a phone
   function draw() {
     if (!data) { box.hidden = true; return; }
+    const days = data.days.slice(0, SHOWN);
     const hike = T.mode() === 'hike';
     box.hidden = false; box.textContent = '';
     const val = (x) => (hike ? x.rain : x.snow);
-    const tbl = el('div', 'modTbl'); tbl.style.gridTemplateColumns = `minmax(64px, 1.1fr) repeat(${data.days.length}, minmax(0, 1fr))`;
+    const tbl = el('div', 'modTbl'); tbl.style.gridTemplateColumns = `minmax(64px, 1.1fr) repeat(${days.length}, minmax(0, 1fr))`;
     tbl.append(el('span', 'mh', ''));
-    data.days.forEach((d, i) => tbl.append(el('span', 'mh', i === 0 ? 'Today' : new Date(d + 'T12:00').toLocaleDateString('en-GB', { weekday: 'short' }))));
+    days.forEach((d, i) => tbl.append(el('span', 'mh', i === 0 ? 'Today' : new Date(d + 'T12:00').toLocaleDateString('en-GB', { weekday: 'short' }))));
     data.rows.forEach((r) => {
       const n = el('span', 'mn'); n.append(el('b', '', r.name), el('small', '', r.from)); tbl.append(n);
-      r.days.forEach((x) => {
+      r.days.slice(0, SHOWN).forEach((x) => {
         const c = el('span', 'mc'); const v = val(x);
         c.append(el('b', v >= (hike ? 5 : 5) ? 'big' : '', v == null ? '–' : v < 0.5 ? '0' : String(Math.round(v))), el('small', x.gust >= 50 ? 'gusty' : '', x.gust == null ? '' : String(Math.round(x.gust))));
         tbl.append(c);
@@ -52,7 +54,7 @@
     box.append(tbl);
     // How far apart are they?
     const unit = hike ? 'mm' : 'cm'; const notes = [];
-    data.days.forEach((d, i) => {
+    days.forEach((d, i) => {
       const vs = data.rows.map((r) => val(r.days[i])).filter((v) => v != null); if (vs.length < 2) return;
       const lo = Math.min(...vs), hi = Math.max(...vs);
       const day = i === 0 ? 'today' : new Date(d + 'T12:00').toLocaleDateString('en-GB', { weekday: 'long' });
@@ -63,6 +65,9 @@
     box.append(el('small', 'modUnit', hike ? 'Top number: rain or snow in mm. Small number: gusts in km/h.' : 'Top number: new snow in cm. Small number: gusts in km/h.'));
     box.append(el('p', 'modNote ' + (notes.length ? 'warn' : ''), notes.length ? `The models disagree for ${notes.join('; ')}. Treat that forecast as uncertain.` : 'The models agree fairly well, so this forecast is quite reliable.'));
   }
+
+  // The snow each model gives, by day: { '2027-01-04': [23, 64, 49] }.
+  window.TuraModels = { snow: async (spot) => { const d = await load(spot); return Object.fromEntries(d.days.map((t, i) => [t, d.rows.map((r) => r.days[i]).filter((x) => x.max != null && x.snow != null).map((x) => x.snow)])); } };
 
   document.addEventListener('tura:spot', () => { data = null; box.hidden = true; });
   const onW = async (det) => {

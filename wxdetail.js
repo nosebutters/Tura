@@ -25,6 +25,13 @@ window.WxDetail = (() => {
   function view(at, toTop) {
   let data = null, dayIdx = 0;
   const gid = `tg${++views}`;
+  // What a day brings: ['snow', '12 cm']. When the other weather models see something quite different it is a range, '5–12 cm'.
+  let others = null;
+  function fallen(d) {
+    const all = [d.snow || 0, ...((others && others[d.date]) || [])], lo = r0(Math.min(...all)), hi = r0(Math.max(...all));
+    if (hi - lo >= 5 && hi >= 1.5 * lo) return ['snow', `${lo}–${hi} cm`];
+    return d.snow >= 0.5 ? ['snow', `${r0(d.snow)} cm`] : d.precip >= 0.5 ? ['rain', `${r0(d.precip)} mm`] : null;
+  }
 
   // One wide, scrollable chart for all 7 days. The buttons above it pick what it shows; the days, icons and hours stay the same.
   const W = 14, PAD = 34; // px per hour, room for the numbers on the left
@@ -51,7 +58,7 @@ window.WxDetail = (() => {
       const i = hrs.findIndex((h) => h.time.startsWith(d.date)); if (i < 0) return;
       const x = PAD + i * W; if (di) svg.append(svgEl('line', { x1: x, x2: x, y1: 0, y2: H, stroke: 'var(--line)', 'stroke-width': 1 }));
       const n = text(x + 6, 13, dayName(d.date, di), { 'font-size': 12, 'font-weight': 700, 'text-anchor': 'start' });
-      const fell = d.snow >= 0.5 ? ['snow', `${r0(d.snow)} cm`] : d.precip >= 0.5 ? ['rain', `${r0(d.precip)} mm`] : null;
+      const fell = fallen(d);
       requestAnimationFrame(() => { // the name is first translated, then measured
         const at = x + 6 + (n.getComputedTextLength() || 40) + 8;
         let to = at;
@@ -65,17 +72,22 @@ window.WxDetail = (() => {
       text(mid(i), 51, h.time.slice(11, 13), { 'font-size': 9, fill: 'var(--ink2)' });
     });
 
-    // Three hours together in one bar with the amount on it. The scale has a floor, so a dusting never looks like a dump:
-    // a full bar is at least `full` cm (or mm) in three hours.
-    const bars = (base, tall, full) => {
-      const sums = [];
-      for (let i = hrs.findIndex(third); i < hrs.length; i += 3) { const p = hrs.slice(i, i + 3), f = p.map((h) => Conditions.fall(h.code, h.snow, h.precip)); sums.push([i, f.reduce((a, x) => a + (x && x.snow ? parseFloat(x.text) : 0), 0), f.reduce((a, x) => a + (x && !x.snow ? parseFloat(x.text) : 0), 0)]); }
-      const top = Math.max(full, max(sums, (x) => x[1] + x[2]));
-      sums.forEach(([i, snow, rain]) => {
-        let y = base;
-        [['snow', snow], ['rain', rain]].forEach(([k, v]) => { if (v < 0.1) return; const h = Math.max(1.5, v / top * tall); svg.append(svgEl('rect', { x: PAD + i * W + 2, y: y - h, width: 3 * W - 4, height: h, rx: Math.min(3, h / 2), fill: `var(--${k})` })); y -= h + 2; });
-        // The amount with its unit on every bar; snow and rain in the same three hours get a line each.
-        [['cm', snow], ['mm', rain]].forEach(([unit, v]) => { if (v < 0.3) return; text(PAD + (i + 1.5) * W, y - 2, `${v < 1 ? v.toFixed(1) : r0(v)} ${unit}`, halo); y -= 11; });
+    // Snow piles up through the day: dark is what falls in these three hours (the number on it), light what already fell since
+    // midnight, so the last pile is the whole day. The top is 50 cm, more than nearly any day brings (Bogdan's limit); only
+    // a bigger day makes it higher. Rain doesn't pile up: a bar for each three hours, full at 15 mm.
+    const bars = (base, tall) => {
+      const sums = [], add = (p, snow) => p.reduce((a, h) => { const f = Conditions.fall(h.code, h.snow, h.precip); return a + (f && f.snow === snow ? parseFloat(f.text) : 0); }, 0);
+      for (let i = hrs.findIndex(third), day = '', pile = 0; i < hrs.length; i += 3) {
+        const p = hrs.slice(i, i + 3), d = p[0].time.slice(0, 10); if (d !== day) { day = d; pile = 0; }
+        const snow = add(p, true); sums.push({ i, snow, rain: add(p, false), old: pile }); pile += snow;
+      }
+      const top = Math.max(50, max(sums, (x) => x.old + x.snow)), wet = Math.max(15, max(sums, (x) => x.rain));
+      const rect = (x, y, w, h, fill, opacity) => svg.append(svgEl('rect', { x, y, width: w, height: h, rx: Math.min(3, h / 2), fill, opacity }));
+      sums.forEach(({ i, snow, rain, old }) => {
+        const x = PAD + i * W + 2, w = 3 * W - 4, both = snow >= 0.3 && rain >= 0.3, half = both ? w / 2 - 1 : w, low = old / top * tall;
+        if (old >= 0.5) rect(x, base - low, half, low, 'var(--snow)', 0.3);
+        if (snow >= 0.1) { const h = Math.max(2.5, snow / top * tall), y = base - low - h; rect(x, y, half, h, 'var(--snow)', 1); if (snow >= 0.3) text(x + half / 2, y - 3, both ? r0(snow) || '<1' : `${snow < 1 ? snow.toFixed(1) : r0(snow)} cm`, halo); }
+        if (rain >= 0.1) { const h = Math.max(2.5, rain / wet * tall); rect(x + w - half, base - h, half, h, 'var(--rain)', 1); if (rain >= 0.3) text(x + w - half / 2, base - h - 3, both ? r0(rain) || '<1' : `${rain < 1 ? rain.toFixed(1) : r0(rain)} mm`, halo); }
       });
       return top;
     };
@@ -94,13 +106,13 @@ window.WxDetail = (() => {
         hrs.forEach((h, i) => svg.append(svgEl('rect', { x: PAD + i * W, y: 58, width: W, height: 6, 'shape-rendering': 'crispEdges', fill: 'var(--cloud)', opacity: (0.08 + h.cloud / 100 * 0.92).toFixed(2) })));
         const lo = Math.floor(Math.min(...hrs.map((h) => h.temp))) - 1, hi = Math.max(lo + 8, Math.ceil(max(hrs, (h) => h.temp)) + 1), y = (t) => 142 - (t - lo) / (hi - lo) * 56;
         for (let t = Math.ceil(lo / 5) * 5; t <= hi; t += 5) rule(y(t), `${t}°`, t === 0);
-        bars(208, 44, 5);
+        bars(208, 48);
         line((h) => h.temp, y, split(y(0), '#e4572e', '#2f80ed')); every3((h) => h.temp, y, (t) => `${r0(t) || 0}°`);
         windRow(225, (h) => h.gust);
         block((x, p) => { const v = Math.min(...p.map((h) => h.feels)); cell(x, 249, `${r0(v) || 0}°`, v <= 0 ? '#2f80ed' : '#e4572e', Math.min(0.45, 0.08 + Math.abs(v) / 50), v <= -15); });
         block((x, p) => cell(x, 271, `${Math.round(p.reduce((a, h) => a + h.frz, 0) / p.length / 50) * 50}`, '', 0));
         marks.push([61, 'Clouds'], [221, 'Gusts'], [245, 'Feels'], [267, '0° m']);
-        return [['lt', 'Temperature'], ['ls', 'Snow in 3 hours'], ['lr', 'Rain in 3 hours']];
+        return [['lt', 'Temperature'], ['ls', 'Snow in 3 hours'], ['lo', 'Already fallen'], ['lr', 'Rain in 3 hours']];
       },
       wind() {
         const high = hrs.some((h) => h.ridge != null), top = Math.max(40, Math.ceil(max(hrs.flatMap((h) => [h.gust, h.ridge]), (v) => v) / 20) * 20), y = (v) => 204 - v / top * 122;
@@ -120,10 +132,10 @@ window.WxDetail = (() => {
       },
       snow() {
         const under = svgEl('g', {}); svg.append(under);
-        const top = bars(188, 108, 6), step = top > 24 ? 10 : top > 11 ? 5 : 2; for (let v = 0; v <= top; v += step) { rule(188 - v / top * 108, v); under.append(svg.lastChild); }
+        const top = bars(188, 108); for (let v = 0; v <= top; v += top > 100 ? 50 : 10) { rule(188 - v / top * 108, v % 50 ? v : v ? `${v} cm` : 0); under.append(svg.lastChild); }
         marks.push([211, '%']);
         block((x, p) => { const v = Math.max(...p.map((h) => h.prob || 0)); cell(x, 214, `${v}`, 'var(--rain)', v / 100 * 0.35, v >= 50); });
-        return [['ls', 'Snow in 3 hours'], ['lr', 'Rain in 3 hours'], ['', '%: chance']];
+        return [['ls', 'Snow in 3 hours'], ['lo', 'Already fallen'], ['lr', 'Rain in 3 hours'], ['', '%: chance']];
       },
       frz() {
         const here = data.elevation, f = (h) => h.frz, lo = Math.floor(Math.min(here, ...hrs.map(f)) / 500) * 500, hi = Math.max(lo + 1500, Math.ceil(max(hrs, f) / 500) * 500), y = (v) => 210 - (v - lo) / (hi - lo) * 128, step = hi - lo > 2500 ? 1000 : 500;
@@ -133,7 +145,9 @@ window.WxDetail = (() => {
         return [['lt', 'Height where it is 0°, in m'], ['lm', 'This spot']];
       }
     };
-    const legend = V[show]();
+    // Rain and snow are only explained when there is some this week.
+    const falls = hrs.map((h) => Conditions.fall(h.code, h.snow, h.precip)), wet = falls.some((f) => f && !f.snow), white = falls.some((f) => f && f.snow);
+    const legend = V[show]().filter(([c]) => (c !== 'lr' || wet) && (!/^l[so]$/.test(c) || white));
     at.legend.textContent = '';
     legend.forEach(([c, t]) => { const s = el('span'); if (c) s.append(el('i', c)); s.append(t); at.legend.append(s); });
     const nowIdx = hrs.findIndex((h) => new Date(h.time) > new Date()) - 1;
@@ -234,7 +248,7 @@ window.WxDetail = (() => {
       const li = el('li');
       const left = el('div');
       left.append(el('b', null, dayName(d.date, i)), el('small', null, `${d.word} · ☀ ${d.rise.slice(11)}–${d.set.slice(11)}`));
-      const precip = d.snow >= 0.5 ? el('span', 'sn', `${r0(d.snow)} cm`) : d.precip >= 0.5 ? el('span', 'rn', `${r0(d.precip)} mm`) : el('span', 'muted', d.prob >= 20 ? '' : '–');
+      const fell = fallen(d), precip = fell ? el('span', fell[0] === 'snow' ? 'sn' : 'rn', fell[1]) : el('span', 'muted', d.prob >= 20 ? '' : '–');
       if (d.prob != null && d.prob >= 20) precip.append(el('small', null, ` ${d.prob}%`));
       const wind = el('span', 'wd');
       wind.append(ico(Icons.wind(), 'arr'), `${r0(d.wind)}`);
@@ -253,12 +267,13 @@ window.WxDetail = (() => {
     try {
       const d = await Conditions.detail(spot.lat, spot.lng);
       if (mine !== seq) return true;
-      data = d; dayIdx = 0;
+      data = d; dayIdx = 0; others = null;
       at.ele.textContent = `${r0(data.elevation)} m`;
       drawPicker(); geo = drawChart();
       drawChips(); drawTable(); drawWeek();
       const nowIdx = Math.max(0, data.hours.findIndex((h) => new Date(h.time) > new Date()) - 2);
       at.wrap.scrollLeft = nowIdx * geo.W - 6;
+      if (window.TuraModels) TuraModels.snow({ lat: spot.lat, lng: spot.lng, alt: spot.alt || data.elevation }).then((o) => { if (mine === seq) { others = o; geo = drawChart(); drawWeek(); } }).catch(() => {});
       return true;
     } catch {
       if (mine === seq) at.chart.textContent = 'The detailed forecast needs an internet connection.';
