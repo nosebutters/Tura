@@ -2,6 +2,127 @@
  "source": "https://www.meteoromania.ro/Upload-Produse/nivologie/nivologie.pdf",
  "bulletins": [
   {
+   "issued": "2027-01-02T16:08:00.000Z",
+   "from": "2027-01-02T18:00:00.000Z",
+   "until": "2027-01-04T18:00:00.000Z",
+   "reports": [
+    {
+     "regions": [
+      "RO-3",
+      "RO-4"
+     ],
+     "activity": "La peste 1800 m: Vor fi condiții pentru declanșarea unor avalanșe medii și mari, care să angreneze zăpada depusă în ultima săptămână, ce are pe alocuri grosimi de 20–35 cm și cea care se va mai depune în următoarele 48 de ore, local de 20–30 cm și izolat mai mult, cât mai ales plăcile de vânt recent formate și în formare sub acțiunea vântului intens, pe majoritatea versanților. În cazuri izolate pot fi dislocate unele structuri de placă mai vechi, ce pot aluneca peste cruste de gheață sau chiar straturi instabile prezente în profunzime, mai ales sub acțiunea unor suprasarcini mari (risc însemnat - 3). Temperaturile se vor menține în jurul prânzului la valori apropiate de 0 grade în zona 1800-2000 m, iar zăpada va fi umedă în acest etaj altitudinal, ceea ce va duce la unele curgeri spontane.\nSub 1800 m: Vor fi condiții pentru curgeri sau avalanșe de dimensiuni mici, amplificate la supraîncărcări ale stratului, care să angreneze pe alocuri zăpada recent depusă și cea care se va mai depune la peste 1600 m, iar în cazuri extrem de izolate cea mai veche încă neconsolidată de pe anumite văi sau pante apropiate de 1800 m (risc redus - 1). Pe anumiți versanți, unele avalanșe declanșate la peste 1800 m pot coborî sub această altitudine.",
+     "snowpack": "La peste 1800 m: În partea superioară a zăpezii întâlnim un strat de zăpadă acumulat în ultima perioadă, în episoade consecutive de ninsori, ce are local grosimi de 20–30 cm și care va mai crește pe alocuri cu peste 20–30 cm. Vântul puternic a creat plăci noi de vânt pe versanții estici și nordici, iar noi plăci de vânt se vor forma pe versanții nordici și parțial estici. În profunzime se mențin pe alocuri unele structuri mai vechi de placă în apropierea crestelor, depuse peste zăpada mai veche și dură din profunzime. Pe versanții adăpostiți întâlnim depozite mai mari (pe alocuri de peste 60–80 cm).\nSub 1800 m: Întâlnim zăpadă umedă, și care se va umezi suplimentar sub acțiunea temperaturilor diurne ușor pozitive, peste care se vor mai depune local 10–20 cm între 1600–1800 m spre finalul intervalului."
+    },
+    {
+     "regions": [
+      "RO-5",
+      "RO-6"
+     ],
+     "activity": "La peste 1800 m: Vor fi condiții pentru avalanșe de medii dimensiuni și izolat mari, care să angreneze zăpada recent depusă și care se va mai depune în următoarele 48 de ore, ce va avea grosimi în general de 20–30 cm și izolat mai mult, precum unele plăci de vânt formate în ultimele zile sub acțiunea vântului intens și cele care se vor forma pe fondul ninsorilor viscolite care urmează, pe majoritatea versanților. În cazuri izolate pot fi dislocate unele structuri mai vechi de placă situate sub acest straturi sau plăci din partea superioară, care pot să cedeze la supraîncărcări mari și să alunece peste zăpadă mai dură de la bază (risc însemnat - 3).\nSub 1800 m: în cazuri izolate zăpada recent depusă, dar mai ales cea care se va depune în noaptea de 03/04 ianuarie și în ziua de 04 ianuarie, în grosimi ce vor depăși local 20 cm și izolat mai mult la peste 1600 m, poate aluneca pe pantele mai înclinate și pe unele văi, mai ales la supraîncărcări ale stratului (risc moderat - 2).",
+     "snowpack": "La peste 1800 m: În partea superioară a stratului se vor depune local 20–25 cm de zăpadă proaspătă și izolat peste 30 cm în masivele Țarcu și Godeanu, peste un strat mai subțire depus în ultimele zile. Vântul puternic a creat unele plăci subțiri de vânt pe versanții estici și nordici și va forma altele pe cei nordici și estici, mai consistente. Sub aceste straturi superioare se mențin pe anumite pante unele structuri mai vechi de placă, în apropierea crestelor, ce pot ceda la supraîncărcări mari. Pe versanții adăpostiți regăsim unele depozite mai mari și cornișe în zona crestelor.\nSub 1800 m: zăpada recent depusă are grosimi mai reduse, fiind având la bază un strat mai vechi, consolidat, iar temporar va ninge si între 1500 și 1800 m, cu depuneri locale de peste 20 cm și izolat mai mult. Temperaturile vor scădea treptat."
+    },
+    {
+     "regions": [
+      "RO-1",
+      "RO-2"
+     ],
+     "activity": "La peste 1800 m: Vor fi condiții pentru declanșarea unor avalanșe mici și medii, care să angreneze stratul depus în ultima săptămână, pe alocuri de peste 10 cm grosime și cel care se mai depune, local de 10–20 cm, precum și plăcile de vânt noi formate în zona crestelor pe majoritatea versanților și cele care se vor mai forma în special pe versanții nordici. Se menține inclusiv riscul ca unele structuri mai vechi de placă, prezente sub straturile superioare, să se disloce sub acțiunea unor supraîncărcări mari și să alunece peste zăpada mai veche și mai dură (risc moderat - 2).\nSub 1800 m: Izolat se pot semnala curgeri și avalanșe de dimensiuni mici care să angreneze zăpada recent depusă și care se va mai depune, local de peste 10–15 cm, care se va umezi parțial ziua, riscul fiind mai accentuat la supraîncărcări ale stratului (risc redus - 1).",
+     "snowpack": "La peste 1800 m: În partea superioară a stratului întâlnim un strat de zăpadă acumulat treptat în episoade consecutive de ninsoare, în grosimi medii de 5–15 cm, iar unele plăci noi de vânt s-au format îndeosebi pe versanții nordici, estici și sudici. Sunt așteptate ninsori viscolite, ce vor crea noi plăci de vânt și local creșteri de strat de 10–20 cm. Sub straturile superioare se mențin pe alocuri unele structuri mai vechi de placă în apropierea crestelor, depuse peste zăpada mai veche și dură din profunzime. Pe versanții adăpostiți întâlnim depozite mai mari (pe alocuri de peste 50–70 cm).\nSub 1800 m: S-au depus câțiva centimetri de zăpadă proaspătă, peste un strat vechi, mai dur. În următoarele zile va ninge, local cu peste 10–15 cm."
+    },
+    {
+     "regions": [
+      "RO-7"
+     ],
+     "activity": "La peste 1600 m: Sunt condiții pentru apariția unor curgeri și avalanșe de dimensiuni mici și izolat medii, care să angreneze zăpada recent acumulată și cea care se va depune, local de 10–20 cm, plăcile de vânt recent formate sub acțiunea vântului și cele în curs de formare, sau chiar unele structuri mai vechi de placă din apropierea crestelor și care pot să cedeze la supraîncărcări mari și să alunece peste zăpadă mai dură de la bază (risc moderat - 2).\nSub 1600 m: izolat pot apărea unele curgeri sau avalanșe de mici dimensiuni care să angreneze zăpada recent depusă și care se va mai depune, care se va umezi parțial și care poate aluneca pe pantele mai înclinate și pe unele văi, peste zăpada veche și dură (risc redus - 1).",
+     "snowpack": "La peste 1600 m: În partea superioară a stratului regăsim 5–10 cm de zăpadă recentă și plăci de vânt în apropierea crestelor. Va mai ninge, local peste 10–20 cm și plăci noi se vor forma pe versanții nordici și estici. Se mențin pe anumite pante izolate unele structuri mai vechi de placă, sub stratul recent depus. Pe versanții adăpostiți regăsim unele depozite mai mari (pe alocuri de peste 50 cm).\nSub 1600 m: zăpada este umedă și trecător se vor semnala precipitații mixte, ploi la început și ninsori spre finalul intervalului. Temperatura diurnă pozitivă și parțial precipitațiile lichide, vor umezi însă stratul în continuare și îi vor slăbi ușor rezistența. Spre final se vor depune local peste 10 cm de zăpadă."
+    }
+   ],
+   "stations": [
+    {
+     "name": "Bâlea-Lac",
+     "cm": 61
+    },
+    {
+     "name": "Vârful Omu",
+     "cm": 62
+    },
+    {
+     "name": "Țarcu",
+     "cm": 32
+    },
+    {
+     "name": "Cuntu",
+     "cm": 22
+    },
+    {
+     "name": "Parâng",
+     "cm": 11
+    },
+    {
+     "name": "Păltiniș",
+     "cm": 7
+    },
+    {
+     "name": "Predeal",
+     "cm": 3
+    },
+    {
+     "name": "Lăcăuți",
+     "cm": 56
+    },
+    {
+     "name": "Bucin",
+     "cm": 29
+    },
+    {
+     "name": "Călimani",
+     "cm": 46
+    },
+    {
+     "name": "Ceahlău",
+     "cm": 18
+    },
+    {
+     "name": "Vârful Iezer",
+     "cm": 12
+    },
+    {
+     "name": "Penteleu",
+     "cm": 4
+    },
+    {
+     "name": "Stâna de Vale",
+     "cm": 34
+    },
+    {
+     "name": "Semenic",
+     "cm": 14
+    },
+    {
+     "name": "Vlădeasa",
+     "cm": 13
+    },
+    {
+     "name": "Băișoara",
+     "cm": 7
+    },
+    {
+     "name": "Fundata",
+     "cm": 0
+    },
+    {
+     "name": "Sinaia",
+     "cm": 0
+    }
+   ],
+   "weather": "În următoarele 48 de ore vremea va fi vântoasă și în general închisă. Cerul va fi noros. În toate masivele se vor semnala temporar precipitații mixte, predominant sub formă de ninsoare la peste 1700 m în primele 24 de ore ale intervalului, iar ulterior și spre altitudini joase în masivele vestice, sub formă de lapoviță și ploaie la altitudini joase în rest. Cantitățile de apă vor fi de 10–20 l/mp în toate masivele, local de 30–40 l/mp în sudul Carpaților Occidentali și în cei Meridionali și izolat de 50–60 l/mp cumulat pe unii versanți sudici din Meridionali. Stratul va înregistra creșteri locale de peste 10–15 cm la peste 1700 m, pe alocuri de peste 20–25 cm la peste 2000 m și izolat chiar de peste 30 cm. Vântul va prezenta intensificări temporare de 60–80 km/h în toate masivele, de 80-100 km/h în zonele înalte, viscolind ninsoarea și spulberând zăpada, cu rafale ce vor atinge trecător 110-120 km/h pe crestele Carpaților Meridionali. Se va semnala ceață, asociată trecător cu depuneri de chiciură în zonele înalte.",
+   "temps": [],
+   "zero": "oscilează între 1000 și 2500 m, cu cele mai scăzute valori în masivele nordice și vestice",
+   "measured": "02 ianuarie, 14:00",
+   "review": "În ultimele 48 de ore vremea a fost vântoasă și relativ închisă. Cerul a fost mai mult noros. Temporar s-au semnalat precipitații predominant sub formă de ninsoare la peste 1700 m, moderate cantitativ, și sub formă de lapoviță și ploaie la altitudini joase. Cantitățile de apă au fost local de 2–7 l/mp în toate masivele și pe alocuri de peste 10–15 l/mp în masivele vestice și nordice. Vântul a prezentat intensificări temporare de 40–70 km/h în toate masivele, de 70-100 km/h în zonele înalte, viscolind ninsoarea și spulberând zăpada, cu rafale ce au atins izolat 110-120 km/h pe crestele Carpaților Meridionali și Occidentali. Temporar s-a semnalat ceață, asociată cu depuneri de chiciură. Stratul de zăpadă a scăzut ușor la altitudini joase și a avut unele creșteri de 2–5 cm la stațiile de la peste 1600 m în vest și nord și de la peste 1800 m în rest."
+  },
+  {
    "issued": "2026-12-31T14:07:00.000Z",
    "from": "2026-12-31T18:00:00.000Z",
    "until": "2027-01-02T18:00:00.000Z",
@@ -121,127 +242,6 @@
    "zero": "în scădere de la 2000-2500 m spre 1000–2000 m, cu cele mai scăzute valori în",
    "measured": "31 decembrie, 14:00",
    "review": "În ultimele 48 de ore vremea a intrat într-un proces de încălzire. Cerul a fost temporar noros. Local s-au semnalat precipitații slabe, predominant sub formă de ninsoare. Vântul a suflat moderat la altitudini joase și a prezentat intensificări temporare de 50–80 km/h în zonele înalte, cu rafale ce au atins 90 km/h pe creste și trecător 100–110 km/h pe crestele din vestul Meridionalilor, din Occidentali și din nordul Orientalilor, viscolind ninsoarea și spulberând zăpada. Temporar s-a semnalat ceață, asociată cu depuneri de chiciură. Au fost declanșate două avalanșe de dimensiuni medii în Munții Făgăraș. Stratul de zăpadă nu a avut variații importante, crescând pe alocuri în Orientali(2–5 cm)."
-  },
-  {
-   "issued": "2026-12-29T14:57:00.000Z",
-   "from": "2026-12-29T18:00:00.000Z",
-   "until": "2026-12-31T18:00:00.000Z",
-   "reports": [
-    {
-     "regions": [
-      "RO-3",
-      "RO-4"
-     ],
-     "activity": "La peste 1800 m: Vor fi condiții pentru declanșarea unor avalanșe mici și izolat medii, care să angreneze zăpada depusă în ultima săptămână, ce are pe alocuri grosimi de 10–20 cm, cât și plăcile de vânt recent formate sub acțiunea vântului intens pe versanții estici și sudici, iar în cazuri izolate unele structuri de placă mai vechi, ce pot aluneca peste cruste de gheață sau chiar straturi instabile din profunzime, mai ales sub acțiunea unor suprasarcini mai mari (risc moderat - 2). Creșterea temperaturilor, la valori pozitive spre orele amiezii, va umezi stratul în partea superioară, îngreunându-l, putând astfel genera unele curgeri spontane.\nSub 1800 m: Izolat vor fi unele condiții pentru curgeri sau avalanșe de dimensiuni mici, amplificate la supraîncărcări ale stratului, care să angreneze pe alocuri zăpada recent depusă și în cazuri extrem de izolate cea mai veche încă neconsolidată de pe anumite văi sau pante apropiate de 1800 m (risc redus - 1). În cazuri rare unele avalanșe declanșate la peste 1800 m pot coborî sub această altitudine.",
-     "snowpack": "La peste 1800 m: În partea superioară a zăpezii întâlnim un strat de zăpadă acumulat în ultima săptămână, în episoade consecutive de ninsori, ce are local grosimi de 10–25 cm; ultimul strat este cel căzut noaptea trecută, de 10–15 cm. Vântul puternic a creat plăci noi de vânt pe versanții estici și sudici. Sub acest strat se mențin pe alocuri unele structuri mai vechi de placă în apropierea crestelor, pe versanții sud-estici, estici și parțial nordici, depuse peste zăpada mai veche și dură din profunzime. Pe versanții adăpostiți întâlnim depozite mai mari (pe alocuri de peste 60 cm).\nSub 1800 m: Întâlnim un strat relativ subțire de zăpadă proaspătă, în general de sub 10 cm de zăpadă, mai consistent spre 1800 m și care se va umezi pe fondul creșterii de temperatură. Stratul vechi este consolidat în cea mai mare parte."
-    },
-    {
-     "regions": [
-      "RO-7"
-     ],
-     "activity": "La peste 1600 m: Sunt condiții pentru apariția unor curgeri și avalanșe izolate, de dimensiuni mici, care să angreneze zăpada recent acumulată, plăcile de vânt revent formate sub acțiunea vântului sau unele structuri mai vechi de placă din apropierea crestelor și care pot să cedeze la supraîncărcări mari și să alunece peste zăpadă mai dură de la bază, chiar dacă pe majoritatea pantelor stratul este stabilizat și în mare parte consolidat (risc redus - 1).\nSub 1600 m: izolat pot apărea unele curgeri sau avalanșe de mici dimensiuni care să angreneze zăpada recent depusă, care se va umezi treptat și care poate aluneca pe pantele mai înclinate și pe unele văi, peste zăpada veche și dură (risc redus - 1).",
-     "snowpack": "La peste 1600 m: S-au depus 5–10 cm de zăpadă proaspătă și s-au format noi plăci de vânt în apropierea crestelor. Se mențin pe anumite pante izolate unele structuri mai vechi de placă, sub stratul recent depus. Pe versanții adăpostiți regăsim unele depozite mai mari (pe alocuri de peste 50 cm). Zăpada se va umezi pe fondul încălzirii treptate a vremii.\nSub 1600 m: s-au depus câțiva centimetri de zăpadă, peste stratul vechi de zăpadă, stabilizat. Creșterea temperaturii va umezi însă stratul în profunzime și îi va slăbi rezistența."
-    },
-    {
-     "regions": [
-      "RO-1",
-      "RO-2"
-     ],
-     "activity": "La peste 1800 m: Vor fi condiții pentru declanșarea unor avalanșe în general mici, care să angreneze stratul recent depus, pe alocuri de peste 10 cm grosime, precum și plăcile de vânt noi formate în zona crestelor pe versanții estici și sudici. Se menține inclusiv riscul ca unele structuri mai vechi de placă, prezente sub stratul nou-depus, să se disloce sub acțiunea unor supraîncărcări mari și să alunece peste zăpada mai veche și mai dură (risc redus - 1).\nSub 1800 m: Izolat se pot semnala curgeri și avalanșe de dimensiuni mici care să angreneze zăpada recent depusă, care se va umezi treptat, mai ales la supraîncărcări ale stratului (risc redus - 1).",
-     "snowpack": "La peste 1800 m: În partea superioară a stratului întâlnim un strat de zăpadă acumulat treptat în ultima decadă, inclusiv în ultimele 24 de ore, în grosimi medii de 5–15 cm. Sub acest strat se mențin pe alocuri unele structuri mai vechi de placă în apropierea crestelor, depuse peste zăpada mai veche și dură din profunzime, iar unele plăci noi de vânt s-au format îndeosebi pe versanții estici și sudici. Pe versanții adăpostiți întâlnim depozite mai mari (pe alocuri de peste 50–60 cm).\nSub 1800 m: S-au depus câțiva centimetri de zăpadă proaspătă, peste un strat vechi, mai dur. Încălzirea vremii va slăbi însă rezistența stratului, în ansamblu."
-    },
-    {
-     "regions": [
-      "RO-5",
-      "RO-6"
-     ],
-     "activity": "La peste 1800 m: Izolat pot apărea curgeri și avalanșe de mici dimensiuni, care să angreneze zăpada recent depusă și unele plăci de vânt formate în ultimele 24 de ore sub acțiunea vântului intens, precum și unele structuri mai vechi de placă situate sub acest strat recent, care pot să cedeze la supraîncărcări mari și să alunece peste zăpadă mai dură de la bază (risc redus - 1).\nSub 1800 m: în cazuri izolate zăpada recent depusă și pe alocuri cea din profunzime, care se va umezi treptat, poate aluneca pe pantele mai înclinate și pe unele văi, mai ales la supraîncărcări ale stratului (risc redus - 1).",
-     "snowpack": "La peste 1800 m: S-au depus local 5–10 cm de zăpadă proaspătă, iar vântul puternic a creat unele plăci noi de vânt pe versanții estici și sudici. |Sub acest strat se mențin pe anumite pante unele structuri mai vechi de placă, în apropierea crestelor, ce pot ceda la supraîncărcări mari. Pe versanții adăpostiți regăsim unele depozite mai mari.\nSub 1800 m: zăpada depusă are grosimi mai reduse, fiind depusă peste un strat mai vechi, consolidat. Temperaturile în creștere vor umezi stratul."
-    }
-   ],
-   "stations": [
-    {
-     "name": "Bâlea-Lac",
-     "cm": 61
-    },
-    {
-     "name": "Vârful Omu",
-     "cm": 58
-    },
-    {
-     "name": "Țarcu",
-     "cm": 31
-    },
-    {
-     "name": "Cuntu",
-     "cm": 28
-    },
-    {
-     "name": "Parâng",
-     "cm": 12
-    },
-    {
-     "name": "Păltiniș",
-     "cm": 9
-    },
-    {
-     "name": "Predeal",
-     "cm": 5
-    },
-    {
-     "name": "Fundata",
-     "cm": 2
-    },
-    {
-     "name": "Sinaia",
-     "cm": 1
-    },
-    {
-     "name": "Lăcăuți",
-     "cm": 57
-    },
-    {
-     "name": "Bucin",
-     "cm": 26
-    },
-    {
-     "name": "Călimani",
-     "cm": 41
-    },
-    {
-     "name": "Ceahlău",
-     "cm": 19
-    },
-    {
-     "name": "Vârful Iezer",
-     "cm": 13
-    },
-    {
-     "name": "Penteleu",
-     "cm": 9
-    },
-    {
-     "name": "Stâna de Vale",
-     "cm": 39
-    },
-    {
-     "name": "Semenic",
-     "cm": 11
-    },
-    {
-     "name": "Vlădeasa",
-     "cm": 11
-    },
-    {
-     "name": "Băișoara",
-     "cm": 11
-    }
-   ],
-   "weather": "În următoarele 48 de ore vremea va intra într-un proces de încălzire. Cerul va fi variabil, temporar noros. Local în Carpații Orientali și pe arii restrânse în restul masivelor, se vor semnala precipitații sub formă de ninsoare în noaptea de 29/30 decembrie, apoi mixte, în general slabe cantitativ, trecător sub formă de ploaie la altitudini joase și de ninsori la peste 1600 m. Stratul de zăpadă se va tasa ușor pe fondul creșterii de temperatură. Vântul va prezenta intensificări temporare, cu rafale de 60–80 km/h în toate masivele în zonele înalte, viscolind ninsoarea și spulberând zăpada. Local va fi ceață, asociată cu depuneri de chiciură în zonele înalte.",
-   "temps": [],
-   "zero": "în creștere de la 700–1000 m spre 2200-2500 m",
-   "measured": "27 decembrie, 14:00",
-   "review": "În ultimele 48 de ore vremea s-a răcit. Cerul a fost temporar noros. S-au semnalat precipitații predominant sub formă de ninsoare, trecător mixte la altitudini joase în cursul zilei de 29 decembrie. S-au acumulat local 5–10 cm de zăpadă proaspătă la peste 1500 m, izolat până în 15 cm. Vântul a suflat moderat la altitudini joase și a prezentat intensificări temporare de 40–70 km/h în zonele înalte, cu rafale ce au atins 80–100 km/h pe creste, viscolind ninsoarea și spulberând zăpada. Temporar s-a semnalat ceață, asociată și cu depuneri de chiciură. A fost semnalată o avalanșă în Munții Făgăraș. Stratul de zăpadă a crescut cu până la 13 cm la Bâlea-Lac."
   }
  ]
 }
