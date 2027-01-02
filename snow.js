@@ -23,7 +23,11 @@ window.TuraSnow = (() => {
     if (b[25] !== 3) throw new Error('not the kind of picture we know');
     for (let p = 8; p < b.length;) {
       const n = v.getUint32(p), t = String.fromCharCode(...b.subarray(p + 4, p + 8));
-      if (t === 'PLTE') { for (let i = 101; i < n / 3; i++) { const [x, y, z] = b.subarray(p + 8 + i * 3, p + 11 + i * 3); if ((!x && !y && z === 255) || (x === 35 && y === 35 && z === 117)) water.add(i); } keep.push(GREY); }
+      if (t === 'PLTE') {
+        if (b[p + 9] !== 255 || b[p + 8] || b[p + 10]) throw new Error('an empty picture'); // the day has not been worked out yet: other colours, all points 0
+        for (let i = 101; i < n / 3; i++) { const [x, y, z] = b.subarray(p + 8 + i * 3, p + 11 + i * 3); if ((!x && !y && z === 255) || (x === 35 && y === 35 && z === 117)) water.add(i); }
+        keep.push(GREY);
+      }
       else if (/IHDR|IDAT|IEND/.test(t)) keep.push(b.subarray(p, p + 12 + n));
       p += 12 + n;
     }
