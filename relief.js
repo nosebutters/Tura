@@ -13,7 +13,7 @@ window.TuraRelief = (() => {
   const crew = []; let seq = 0; const waiting = new Map();
   function ask(job) {
     if (!crew.length) for (let i = 0; i < (lite ? 2 : Math.min(4, Math.max(2, (navigator.hardwareConcurrency || 4) - 2))); i++) {
-      const w = new Worker('relief-worker.js?v=110'); w.load = 0;
+      const w = new Worker('relief-worker.js?v=111'); w.load = 0;
       w.onmessage = ({ data }) => { const p = waiting.get(data.id); w.load--; waiting.delete(data.id); if (p) data.err ? p.no(new Error(data.err)) : p.ok(data.im); };
       crew.push(w);
     }
@@ -80,7 +80,7 @@ window.TuraRelief = (() => {
         satellite: ras(esri, { maxzoom: 17, attribution: 'Imagery © Esri' }),
         winter: ras(winterUrl(), { minzoom: 5, maxzoom: lite ? 15 : 16, attribution: 'Imagery © Esri, snow drawn by Tura' }),
         sunA: ras(sunUrl(), { minzoom: 7, maxzoom: 13 }), sunB: ras(sunUrl(), { minzoom: 7, maxzoom: 13 }),
-        ...Object.fromEntries(COLOURS.map((k) => [`c-${k}`, ras(`flat://${k}/{z}/{x}/{y}`, { minzoom: k === 'snow' ? 6 : 11, maxzoom: k === 'snow' ? 11 : 14 })])),
+        ...Object.fromEntries(COLOURS.map((k) => [`c-${k}`, ras(`flat://${k}/{z}/{x}/{y}`, { minzoom: k === 'snow' ? 6 : 11, maxzoom: k === 'snow' ? 13 : 14 })])),
         trails: ras('https://tile.waymarkedtrails.org/hiking/{z}/{x}/{y}.png', { minzoom: 10, maxzoom: 17, attribution: '<a href="https://hiking.waymarkedtrails.org" target="_blank" rel="noopener">Waymarked Trails</a>' }),
         ski: ras('https://tiles.opensnowmap.org/pistes/{z}/{x}/{y}.png', { minzoom: 10, maxzoom: 17, attribution: '<a href="https://www.opensnowmap.org" target="_blank" rel="noopener">OpenSnowMap</a>' }),
         lines: { type: 'geojson', data: EMPTY, attribution: '© OpenStreetMap' }, names: { type: 'geojson', data: EMPTY }, skiNames: { type: 'geojson', data: EMPTY }

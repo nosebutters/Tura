@@ -923,7 +923,7 @@ body.dark .switch { background-color: #3a4f66; } body.dark .switch:checked { bac
 .factPop .leaflet-popup-content { margin: 14px 16px 12px; font: inherit; line-height: 1.3; } .factPop a.leaflet-popup-close-button { color: var(--ink2); width: 32px; height: 32px; line-height: 30px; font-size: 20px; }
 .gFacts { display: grid; gap: 10px; } .fGrid { display: grid; grid-template-columns: repeat(3, auto); gap: 12px; padding-right: 14px; } .fCell { display: grid; justify-items: start; align-content: start; gap: 1px; } .fCell b { font-size: 16px; font-weight: 700; white-space: nowrap; margin-top: 3px; } .gFacts small { font-size: 11px; color: var(--ink2); }
 .gFacts .fi, .gFacts .fi svg { width: 20px; height: 20px; display: block; flex: none; }
-.gFacts .fAvy { margin: 0; display: flex; gap: 8px; align-items: center; font-size: 13px; font-weight: 600; } .gFacts .fAvy[hidden] { display: none; }
+.gFacts .fAvy { margin: 0; display: flex; gap: 8px; align-items: center; font-size: 13px; font-weight: 600; } .gFacts .fAvy[hidden], .gFacts .fSnow[hidden] { display: none; } .gFacts .fSnow { margin: 0; display: flex; gap: 8px; align-items: center; font-size: 13px; line-height: 1.35; }
 /* a tap on a ski slope or lift: its name, and the resort's own website */
 .skiHead { display: grid; min-width: 244px; justify-items: start; gap: 6px; padding: 0 0 12px; border-bottom: 1px solid var(--line); }
 .skiPill { max-width: 100%; padding: 3px 10px; border-radius: 12px; font-size: 14px; color: #fff; box-shadow: 0 0 0 1.5px #fff; } .skiPill.lift { background: #fff; color: #1b2430; box-shadow: inset 0 0 0 1.5px #1b2430; }

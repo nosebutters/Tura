@@ -12,7 +12,8 @@
   async function drawKey() {
     const on = T.overlayIds(), my = ++turn, box = [];
     if (on.includes('snow')) {
-      box.push(chips([['#4FB0FF', 'Snow seen in the last 3 days'], ['#A9DBFF', '4–7 days ago']]), el('small', '', 'No colour: no snow, or clouds in the way. Rough, about 400 m.'));
+      box.push(chips([['#4FA0FF', 'Snow in the last 7 days'], ['#A3A0F0', 'Snow 1–4 weeks ago'], ['repeating-linear-gradient(135deg,#6b7385 0 1.5px,#e4e7ee 1.5px 4px)', 'Hidden by clouds']]),
+        el('small', '', 'No colour: no snow seen. Dense forest can hide it. Tap the map for the day.'));
     }
     if (on.includes('slope')) box.push(chips([['#FAD600', '30°'], ['#FF8C00', '35°'], ['#F02828', '40°'], ['#9628E6', '45°+']]));
     if (on.includes('aspect')) box.push(chips([['#2563EB', 'North'], ['#16A34A', 'East'], ['#F57C00', 'South'], ['#9333EA', 'West']]));
@@ -39,6 +40,13 @@
 
   // ---------- tap for terrain facts ----------
   const SIDE = { N: 'Faces north', NE: 'Faces north-east', E: 'Faces east', SE: 'Faces south-east', S: 'Faces south', SW: 'Faces south-west', W: 'Faces west', NW: 'Faces north-west' };
+  // What the satellites last saw at a point, and when.
+  const DATE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }), date = (d) => DATE.format(d).replace('Sept', 'Sep');
+  function seen(q) {
+    if (q.hidden) return `Clouds have hidden the ground here for ${q.hidden} days`;
+    const what = !q.snow ? 'No snow seen' : q.share < 0.5 ? 'Patchy snow seen' : 'Snow seen', ago = q.ago < 1 ? 'today' : q.ago < 2 ? 'yesterday' : `${q.ago} days ago`;
+    return `${what} ${ago}, ${date(q.day)}${q.again ? `. Still so around here on ${date(q.again)}` : ''}`;
+  }
   const pop = T.bubble();
   let asked = 0;
   async function facts(at, note) {
@@ -55,11 +63,13 @@
     grid.append(cell(line.peak(), `${p.height} m`, 'Height'), cell(line.steep(), `${p.deg}°`, p.deg >= 30 ? 'Avalanche steep' : 'Steepness'),
       cell(p.dir ? arrow : line.length(), p.dir || '–', p.dir ? SIDE[p.dir] : 'Nearly flat'));
     const av = el('p', 'fAvy'); av.hidden = true;
+    const snow = el('p', 'fSnow'); snow.hidden = true;
     const more = el('button', 'fMore', 'Full conditions here ›'); more.type = 'button';
     more.onclick = () => { pop.close(); T.openSpot({ id: crypto.randomUUID(), lat: at.lat, lng: at.lng, name: '', notes: '', alt: p.height }); };
-    fill(grid, av); if (note && !ski) box.append(el('small', 'muted', note)); box.append(more);
+    fill(grid, av, snow); if (note && !ski) box.append(el('small', 'muted', note)); box.append(more);
     if (window.TuraReports) { const rep = el('button', 'fMore', 'Report a danger here ›'); rep.type = 'button'; rep.onclick = () => { pop.close(); TuraReports.start(at); }; box.append(rep); }
     pop.update();
+    if (window.TuraSnow && T.overlayIds().includes('snow')) TuraSnow.at(at.lat, at.lng).then((q) => { if (my !== asked) return; snow.append(ico(line.snow(), 'fi'), el('span', '', seen(q))); snow.hidden = false; pop.update(); }).catch(() => {});
     if (p.deg < 30) return;
     try { r = await G.reportAt(at.lat, at.lng); } catch { return; }
     if (my !== asked || !r || !r.rules) return;

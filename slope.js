@@ -1,6 +1,5 @@
 /* Layers worked out in the browser from open terrain-height tiles (about 30 m detail, finer in the Alps):
-   steepness, which way slopes face, and the steep slopes named in today's avalanche report.
-   Plus snow seen by satellite, put together from the last week of NASA pictures. */
+   steepness, which way slopes face, and the steep slopes named in today's avalanche report. */
 window.TuraTerrain = (() => {
   'use strict';
   const SRC = 'https://tiles.mapterhorn.com/{z}/{x}/{y}.webp', S = 512;
@@ -132,48 +131,5 @@ window.TuraTerrain = (() => {
     return { height: Math.round(mid), deg: Math.round(deg), face, dir: deg < 5 ? null : dirOf(face) };
   }
 
-  // ---------- snow seen by satellite ----------
-  // NASA marks snow only where the sky was clear. One day is full of holes, so seven days of three satellites go together.
-  const GIBS = 'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/{s}_NDSI_Snow_Cover/default/{d}/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png';
-  const SATS = ['VIIRS_NOAA20', 'VIIRS_NOAA21', 'MODIS_Aqua'], NEW = [0, 140, 255, 215], OLD = [120, 200, 255, 175];
-  const weeks = new Map();
-  let newest = '';
-  function week(z, x, y) {
-    const today0 = new Date().toISOString().slice(0, 10), k = `${today0}/${z}/${x}/${y}`;
-    if (weeks.has(k)) return weeks.get(k);
-    const job = (async () => {
-      const age = new Uint8Array(65536).fill(99); let ok = 0;
-      await Promise.all([0, 1, 2, 3, 4, 5, 6].flatMap((back) => SATS.map(async (s) => {
-        const d = new Date(Date.now() - back * 864e5).toISOString().slice(0, 10);
-        let img; try { img = await loadImg(L.Util.template(GIBS, { s, d, z, x, y })); } catch { return; } // that day isn't there (yet)
-        ok++;
-        const ctx = canvas().getContext('2d', { willReadFrequently: true }); ctx.drawImage(img, 0, 0);
-        const p = ctx.getImageData(0, 0, 256, 256).data; let any = 0;
-        for (let i = 0; i < 65536; i++) if (p[i * 4 + 3] > 0) { any++; if (back < age[i]) age[i] = back; }
-        if (any > 50 && d > newest) newest = d;
-      })));
-      if (!ok) throw new Error('no pictures');
-      const c = canvas(), ctx = c.getContext('2d'), out = ctx.createImageData(256, 256);
-      for (let i = 0; i < 65536; i++) if (age[i] < 99) out.data.set(age[i] <= 2 ? NEW : OLD, i * 4);
-      ctx.putImageData(out, 0, 0);
-      return c;
-    })();
-    weeks.set(k, job); job.catch(() => weeks.delete(k));
-    if (weeks.size > 24) weeks.delete(weeks.keys().next().value);
-    return job;
-  }
-  const SnowLayer = L.GridLayer.extend({
-    options: { minZoom: 5, maxZoom: 18, tileSize: 256, opacity: 0.6, attribution: 'Snow: <a href="https://earthdata.nasa.gov/gibs" target="_blank" rel="noopener">NASA GIBS</a>' },
-    createTile(c, done) {
-      const el = canvas(), up = Math.max(0, c.z - 8), n = 2 ** up;
-      week(c.z - up, Math.floor(c.x / n), Math.floor(c.y / n)).then((src) => {
-        const size = 256 / n, ctx = el.getContext('2d'); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(src, (c.x % n) * size, (c.y % n) * size, size, size, 0, 0, 256, 256);
-        done(null, el);
-      }).catch((e) => done(e, el));
-      return el;
-    }
-  });
-
-  return { slope, aspect, today, snow: new SnowLayer(), reportAt, pointAt, newestSnow: () => newest, DIRS };
+  return { slope, aspect, today, reportAt, pointAt, DIRS }; // snow.js adds the snow layer
 })();
