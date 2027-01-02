@@ -1,0 +1,30 @@
+# Redraws the snow map of the Romanian mountains from new Sentinel-2 pictures, and puts it on its own branch (snow-data).
+# That branch holds only the newest map: each run replaces it, so the project does not grow.
+name: Snow map
+on:
+  schedule:
+    - cron: '10 5,16,20 * * *'
+  workflow_dispatch:
+  push:
+    paths: ['tools/snow.py', '.github/workflows/snow.yml']
+permissions:
+  contents: write
+concurrency: snow
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q numpy pillow rasterio==1.5.2
+      - name: Fetch the map of last time
+        run: git clone -q --depth 1 --branch snow-data "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "$RUNNER_TEMP/map" || mkdir -p "$RUNNER_TEMP/map"
+      - run: python3 tools/snow.py "$RUNNER_TEMP/map"
+      - name: Replace the branch with the new map
+        run: |
+          cd "$RUNNER_TEMP/map"
+          rm -rf .git && git init -q -b snow-data
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A && git commit -q -m 'Snow map update'
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" snow-data
