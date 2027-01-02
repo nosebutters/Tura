@@ -120,9 +120,9 @@ window.TuraSnow = (() => {
     cx.putImageData(P, 0, 0); mx.putImageData(M, 0, 0);
     return { c, m: hid ? m : null, N };
   });
-  // Thin slanted lines where clouds hid the ground, the same size at every zoom.
+  // Thin slanted lines where clouds hid the ground, dark next to light so that they show on any map, the same size at every zoom.
   let lines = null;
-  const hatch = (ctx) => { if (!lines) { lines = canvas(8); const g = lines.getContext('2d'); g.strokeStyle = 'rgba(70,78,96,.8)'; g.lineWidth = 1.5; g.beginPath(); for (const o of [-8, 0, 8]) { g.moveTo(o - 1, 9); g.lineTo(o + 9, -1); } g.stroke(); } return ctx.createPattern(lines, 'repeat'); };
+  const hatch = (ctx) => { if (!lines) { lines = canvas(8); const g = lines.getContext('2d'); for (const [c, k] of [['rgba(40,48,66,.85)', 0], ['rgba(255,255,255,.9)', 1.5]]) { g.strokeStyle = c; g.lineWidth = 1.3; g.beginPath(); for (const o of [-8, 0, 8, 16]) { g.moveTo(o - 1 + k, 9); g.lineTo(o + 9 + k, -1); } g.stroke(); } } return ctx.createPattern(lines, 'repeat'); };
 
   const Layer = L.GridLayer.extend({
     options: { minZoom: 5, maxZoom: 18, tileSize: 256, opacity: 0.6, attribution: 'Snow: contains modified Copernicus Sentinel data, <a href="https://earthdata.nasa.gov/gibs" target="_blank" rel="noopener">NASA GIBS</a>' },

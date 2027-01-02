@@ -12,7 +12,7 @@
   async function drawKey() {
     const on = T.overlayIds(), my = ++turn, box = [];
     if (on.includes('snow')) {
-      box.push(chips([['#4FA0FF', 'Snow in the last 7 days'], ['#A3A0F0', 'Snow 1–4 weeks ago'], ['repeating-linear-gradient(135deg,#6b7385 0 1.5px,#e4e7ee 1.5px 4px)', 'Hidden by clouds']]),
+      box.push(chips([['#4FA0FF', 'Snow in the last 7 days'], ['#A3A0F0', 'Snow 1–4 weeks ago'], ['repeating-linear-gradient(135deg,#4a5266 0 2px,#fff 2px 4px)', 'Hidden by clouds']]),
         el('small', '', 'No colour: no snow seen. Dense forest can hide it. Tap the map for the day.'));
     }
     if (on.includes('slope')) box.push(chips([['#FAD600', '30°'], ['#FF8C00', '35°'], ['#F02828', '40°'], ['#9628E6', '45°+']]));
