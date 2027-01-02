@@ -91,7 +91,7 @@ window.TuraSnow = (() => {
     if (!day) return rDay ? { s: rShare, d: rDay, rough: true } : null;
     const s = SHARE[kind];
     if (rDay > day) {
-      if (rShare >= 0.5 && mean <= 1.5) return { s: rShare, d: rDay, rough: true };             // it has snowed since
+      if (rShare >= 0.5 && mean <= 1.5) return { s: rShare, d: rDay, rough: true }; // it has snowed since, or there is snow under trees that hide it from the sharp eye
       if ((rShare >= 0.4 && mean >= 4) || (rShare < PATCHY && mean <= 1.5)) return { s, d: rDay, sharp: day }; // still the same
     }
     return { s, d: day };
@@ -115,7 +115,8 @@ window.TuraSnow = (() => {
       let rs = 0, rd = 0;
       if (r) { rd = r.day[g]; rs = r.share[g]; if (step < 1 && !(sq && sq.day[i])) { const w = soft(0, fx - 0.5, fy - 0.5, (e) => (r.day[e] ? 1 : 0)); if (w > 0.5) { rs = soft(0, fx - 0.5, fy - 0.5, (e) => (r.day[e] ? r.share[e] : 0)) / w; if (!rd) rd = r.day[g - 1] || r.day[g + 1] || r.day[g - 256] || r.day[g + 256] || 0; } else rd = 0; } }
       const a = sq ? both(sq.kind[i], sq.day[i], o < 0 ? 0 : all.kind[o], rs, rd) : o >= 0 ? both(all.kind[o], all.day[o], all.kind[o], rs, rd) : both(0, 0, 0, rs, rd);
-      if (!a) { M.data[i * 4 + 3] = 255; hid++; } else if (a.s >= PATCHY) { const q4 = i * 4, col = now - a.d <= FRESH ? NEW : OLD; P.data[q4] = col[0]; P.data[q4 + 1] = col[1]; P.data[q4 + 2] = col[2]; P.data[q4 + 3] = 70 + 125 * Math.min(1, a.s / 0.75); }
+      if (!a) { M.data[i * 4 + 3] = 255; hid++; } else if (a.s >= PATCHY) { const q4 = i * 4, col = now - a.d <= FRESH ? NEW : OLD; P.data[q4] = col[0]; P.data[q4 + 1] = col[1]; P.data[q4 + 2] = col[2]; P.data[q4 + 3] = (70 + 125 * Math.min(1, a.s / 0.75)) * (a.rough && (sq || o >= 0) ? 0.55 : 1); // next to the sharp map a rough reading stays paler
+      }
     }
     cx.putImageData(P, 0, 0); mx.putImageData(M, 0, 0);
     return { c, m: hid ? m : null, N };

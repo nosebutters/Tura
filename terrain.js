@@ -13,7 +13,7 @@
     const on = T.overlayIds(), my = ++turn, box = [];
     if (on.includes('snow')) {
       box.push(chips([['#4FA0FF', 'Snow in the last 7 days'], ['#A3A0F0', 'Snow 1–4 weeks ago'], ['repeating-linear-gradient(135deg,#4a5266 0 2px,#fff 2px 4px)', 'Hidden by clouds']]),
-        el('small', '', 'No colour: no snow seen. Dense forest can hide it. Tap the map for the day.'));
+        el('small', '', 'Paler: patchy or less certain. No colour: no snow seen, but dense forest can hide it. Tap the map for the day.'));
     }
     if (on.includes('slope')) box.push(chips([['#FAD600', '30°'], ['#FF8C00', '35°'], ['#F02828', '40°'], ['#9628E6', '45°+']]));
     if (on.includes('aspect')) box.push(chips([['#2563EB', 'North'], ['#16A34A', 'East'], ['#F57C00', 'South'], ['#9333EA', 'West']]));
@@ -45,7 +45,7 @@
   function seen(q) {
     if (q.hidden) return `Clouds have hidden the ground here for ${q.hidden} days`;
     const what = !q.snow ? 'No snow seen' : q.share < 0.5 ? 'Patchy snow seen' : 'Snow seen', ago = q.ago < 1 ? 'today' : q.ago < 2 ? 'yesterday' : `${q.ago} days ago`;
-    return `${what} ${ago}, ${date(q.day)}${q.again ? `. Still so around here on ${date(q.again)}` : ''}`;
+    return `${what}${q.rough ? ' around here' : ''} ${ago}, ${date(q.day)}${q.rough ? ' (rough, about 400 m)' : ''}${q.again ? `. Still so around here on ${date(q.again)}` : ''}`;
   }
   const pop = T.bubble();
   let asked = 0;
